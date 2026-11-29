@@ -4,14 +4,6 @@ Production marketing site for [MechKeys](https://github.com/sumanthrmalagar/Mech
 
 The site is a single persuasive landing page built around an interactive 65% keyboard. Visitors hear the real pack library, switch packs, read the licensing paperwork, and download the app. It ships in a warm light theme and a warm dark theme.
 
-## Chosen direction
-
-**B — Listening Room.** Warm paper, ink and rust, Instrument Serif, Inter, IBM Plex Mono, real app screenshots, and a keyboard photographed as a physical object on a desk mat. The dark theme is the same room at night: warm charcoal, bone, cream keys, a brighter rust, and a deeper privacy block.
-
-- [`DESIGN.md`](DESIGN.md) — the visual system, keyboard behavior, themes, accessibility rules, and things not to do.
-- [`PRODUCT.md`](PRODUCT.md) — product truth, audience, jobs, constraints, open decisions.
-- [`preview/`](preview/) — the three original HTML prototypes, kept as design history. Open `preview/index.html` to compare A, B, and C.
-
 ## Stack
 
 Current stable versions, installed at scaffold time:
@@ -74,13 +66,9 @@ public/
   apple-touch-icon.png      # M Key on paper, 180 px
   robots.txt
 scripts/
-  build-audio.py            # normalize the app packs for the prototypes
-  build-preview-data.py     # prototype metadata
   build-web-audio.py        # WAVs -> public/audio MP3s
   build-diagram-dark.py     # Paper diagram -> dark diagram
-  check-preview.py          # HTML/prototype integrity
   check-web-assets.py       # keyboard/pack/audio/image sync
-preview/                    # design history: three static prototypes
 ```
 
 ## Audio demo
@@ -88,13 +76,6 @@ preview/                    # design history: three static prototypes
 - The sound is the real pack library, normalized to one down-stroke sample per physical key and encoded to 96 kbps mono MP3. 11 packs × 62 keys = 682 files, 1.5 MB total.
 - Only the active pack is preloaded. Selecting a pack rebuilds the player map and previews a `J` click. The active pack is remembered in `localStorage`.
 - Letters and punctuation play while the visitor types anywhere. Space, Enter, Backspace and arrows are captured only after clicking the keyboard, so normal page navigation is not hijacked. Clicking outside the board releases it.
-- To regenerate the normalized WAVs from the app repository:
-
-  ```powershell
-  python scripts\build-audio.py
-  python scripts\build-preview-data.py
-  ```
-
 - To regenerate the production MP3s (requires `ffmpeg` on PATH):
 
   ```powershell
@@ -113,7 +94,7 @@ preview/                    # design history: three static prototypes
   python scripts\check-web-assets.py
   ```
 
-The source WAVs live in `preview/audio` and originate in the app repository at `D:\Projects\MechKeys-public\sounds\packs`.
+The source WAVs originate in the app repository's `sounds/packs` folder.
 
 ## Content and provenance
 

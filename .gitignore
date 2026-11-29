@@ -15,6 +15,7 @@ coverage/
 /preview/
 
 # Scripts that only exist to maintain the local prototypes
+/scripts/build-audio.py
 /scripts/build-preview-data.py
 /scripts/check-preview.py
 
