@@ -1,0 +1,87 @@
+# =====================================================================
+# MechKeys website — only the site source belongs in the public repo
+# =====================================================================
+
+# --- Dependencies and build output ---
+node_modules/
+dist/
+.vite/
+build/
+coverage/
+*.tsbuildinfo
+
+# --- Local prototypes and design history ---
+# Three original HTML directions + duplicated WAV audio. Kept locally.
+/preview/
+
+# Scripts that only exist to maintain the local prototypes
+/scripts/build-preview-data.py
+/scripts/check-preview.py
+
+# --- Internal documentation ---
+# DESIGN.md, PRODUCT.md, notes, specs and any future internal docs.
+# README.md is kept because it is the public entry point.
+*.md
+!README.md
+
+# Agent / skill instructions that are machine-local, not product docs
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+SKILLS.md
+.copilot-instructions.md
+.windsurfrules
+
+# --- AI / editor tooling (local only) ---
+.opencode/
+.claude/
+.codex/
+.cursor/
+.gemini/
+.copilot/
+.agent/
+.aider*
+continue/
+skills/
+prompts/
+opencode.json
+opencode.jsonc
+
+# --- Environment and secrets ---
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+
+# --- Logs and caches ---
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.cache/
+.temp/
+tmp/
+
+# --- Python tooling (scripts/) ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# --- Editors ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.sln
+*.swp
+*.swo
+
+# --- OS clutter ---
+.DS_Store
+Thumbs.db
+desktop.ini

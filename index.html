@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4efe6" />
+    <meta
+      name="description"
+      content="System-wide mechanical keyboard sounds for Windows and Linux. Eleven licensed packs, a 48-voice mixer, no account, no telemetry, no typed text."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MechKeys" />
+    <meta property="og:title" content="MechKeys — Every key, in its own voice" />
+    <meta
+      property="og:description"
+      content="System-wide mechanical keyboard sounds for Windows and Linux. Eleven licensed packs, a 48-voice mixer, no account, no telemetry, no typed text."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="MechKeys — Every key, in its own voice" />
+    <meta
+      name="twitter:description"
+      content="System-wide mechanical keyboard sounds for Windows and Linux. Eleven licensed packs, a 48-voice mixer, no account, no telemetry, no typed text."
+    />
+    <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <script>
+      // Light is the default. A manual dark/light choice is remembered.
+      ;(() => {
+        let theme = 'light'
+        try {
+          const stored = localStorage.getItem('mechkeys-theme')
+          if (stored === 'light' || stored === 'dark') theme = stored
+        } catch {
+          theme = 'light'
+        }
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+        const meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) {
+          meta.setAttribute('content', theme === 'dark' ? '#17120e' : '#f4efe6')
+        }
+      })()
+    </script>
+    <title>MechKeys — Every key, in its own voice</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      MechKeys is best with JavaScript for the interactive keyboard demo. The
+      product and source live at
+      <a href="https://github.com/sumanthrmalagar/MechKeys">
+        github.com/sumanthrmalagar/MechKeys
+      </a>.
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

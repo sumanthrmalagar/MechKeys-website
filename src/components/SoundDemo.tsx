@@ -1,0 +1,94 @@
+import { memo } from 'react'
+import type { SoundDemo as SoundDemoState } from '../audio/useSoundDemo'
+import { featuredPacks } from '../data/packs'
+import { AudioMeter } from './AudioMeter'
+import { Container } from './Container'
+import { Keyboard } from './Keyboard'
+import { NowCard } from './NowCard'
+import { PackSelector } from './PackSelector'
+import { SectionLabel } from './SectionLabel'
+import { SoundToggle } from './SoundToggle'
+
+const MemoPackSelector = memo(PackSelector)
+const MemoNowCard = memo(NowCard)
+
+export function SoundDemo({ demo }: { demo: SoundDemoState }) {
+  const pack = demo.activePack
+
+  return (
+    <section
+      id="sound"
+      aria-labelledby="sound-heading"
+      className="mt-[clamp(3.5rem,7vw,5.5rem)] pb-[clamp(3rem,5vw,4.5rem)]"
+    >
+      <Container>
+        <h2 id="sound-heading" className="sr-only">
+          Hear the sound packs
+        </h2>
+
+        <div className="flex flex-wrap items-center gap-3 border-t border-line-strong pt-3.5">
+          <SectionLabel flush>Listen</SectionLabel>
+          <p className="order-3 w-full text-[11.5px] italic text-muted sm:order-none sm:ml-auto sm:w-auto sm:text-[12px]">
+            Click a key, then type anywhere.
+          </p>
+          <AudioMeter active={demo.isTyping} />
+          <SoundToggle muted={demo.muted} onToggle={demo.toggleMute} />
+        </div>
+
+        <div className="mt-6 grid gap-7 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-12">
+          <MemoPackSelector
+            featured={featuredPacks}
+            activeId={demo.activePackId}
+            onSelect={demo.selectPack}
+          />
+
+          <div className="mx-auto w-full max-w-[820px] min-w-0 lg:mx-0 lg:max-w-none">
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-faint">
+                Fig. 01 / 65% layout
+              </span>
+              <span className="inline-flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.08em] text-muted">
+                <i className="inline-block size-1.5 rounded-full bg-rust" />
+                {pack.name} · {pack.typeLabel}
+              </span>
+            </div>
+
+            <div className="keyboard-mat mt-3">
+              <div className="keyboard-case">
+                <div className="flex items-center justify-between gap-3 px-1 pb-2.5 pt-0.5 font-mono text-[7px] uppercase tracking-[0.13em] text-[#b0a293]">
+                  <span>
+                    <b className="font-medium text-[#d6d1c8]">MechKeys</b> · 65%
+                  </span>
+                  <span>48 voices</span>
+                  <span>Raw Input / evdev</span>
+                </div>
+
+                <div className="keyboard-scroll">
+                  <Keyboard
+                    pressed={demo.pressed}
+                    onPress={demo.pressKey}
+                    onRelease={demo.releaseKey}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-3 px-1 pt-2 font-mono text-[6.5px] uppercase tracking-[0.1em] text-[#9e9183]">
+                  <span>No typed text</span>
+                  <span className="text-[#c9bca9]">Per-key routing</span>
+                  <span>~24 ms</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-col gap-1 font-mono text-[7.5px] uppercase tracking-[0.07em] text-faint sm:flex-row sm:justify-between">
+              <span>Real pack audio · 10 MIT, 1 CC0</span>
+              <span className="hidden sm:inline">Click a key, then type anywhere.</span>
+              <span className="sm:hidden">Swipe the board →</span>
+            </div>
+          </div>
+        </div>
+
+        <MemoNowCard pack={pack} />
+      </Container>
+    </section>
+  )
+}

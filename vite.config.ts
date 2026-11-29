@@ -1,0 +1,10 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+
+// Relative base keeps the static build portable across root domains,
+// GitHub Pages project paths, and local previews.
+export default defineConfig({
+  base: './',
+  plugins: [react(), tailwindcss()],
+})
