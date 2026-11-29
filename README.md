@@ -101,7 +101,7 @@ The source WAVs originate in the app repository's `sounds/packs` folder.
 - Pack names, creators, licenses, sources, and descriptions come from each pack's `pack.json`.
 - Ten packs are MIT; AULA F75 Max is CC0-1.0.
 - Screenshots and the signal-path diagram come from the app repository's `assets/` folder.
-- Version references are `v1.7.1`. Update `Hero`, `Download`, and the meta copy when the app release changes.
+- Version references are `v1.8.0`. Update `Hero`, `Download`, and the meta copy when the app release changes.
 - Keep the footer credits and the pack dossier links when editing. The audio is redistributed under the upstream MIT/CC0 terms.
 
 Useful links:

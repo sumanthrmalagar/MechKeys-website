@@ -42,7 +42,7 @@ export function Hero() {
           <span aria-hidden="true" className="text-line-strong">
             ·
           </span>
-          <b className="font-medium text-muted">v1.7.1</b>
+          <b className="font-medium text-muted">v1.8.0</b>
           <span aria-hidden="true" className="text-line-strong">
             ·
           </span>

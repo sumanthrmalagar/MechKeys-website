@@ -51,7 +51,7 @@ export function Download() {
         </div>
 
         <p className="mx-auto mt-5 max-w-[54ch] font-mono text-[8px] uppercase leading-[1.7] tracking-[0.07em] text-faint">
-          v1.7.1 · MIT · SHA-256 checksums and signing status in every release
+          v1.8.0 · MIT · SHA-256 checksums and signing status in every release
           <br />
           Windows builds are self-signed; verify the checksum before running.
           <br />
