@@ -27,9 +27,12 @@ Open the printed local URL. The keyboard audio is local; the first pack preloads
 
 ```powershell
 npm run typecheck   # tsc --noEmit
-npm run build       # typecheck + production build into dist/
+npm run build       # typecheck + prerendered production build into dist/
 npm run preview     # serve the built site
+npm run brand       # regenerate the share image, icons, and manifest
 ```
+
+`npm run build` renders the page to static HTML with `react-dom/server`, injects it into `dist/index.html`, then hydrates it in the browser. The prerender pass also gives no-JS visitors and link crawlers the real content.
 
 ## Themes
 
@@ -43,10 +46,11 @@ npm run preview     # serve the built site
 ## Project structure
 
 ```
-index.html                  # Vite shell, metadata, noscript
+index.html                  # Vite shell, metadata, prerender target
 src/
   App.tsx                   # section composition
-  main.tsx                  # fonts, CSS, React root
+  main.tsx                  # fonts, CSS, hydration
+  entry-server.tsx          # prerender entry
   index.css                 # theme tokens, keyboard, catalog, motion
   data/
     packs.ts                # all 11 packs, licenses, provenance
@@ -54,7 +58,7 @@ src/
   audio/
     useSoundDemo.ts         # pack players, global typing, arm state
   theme/
-    useTheme.ts             # OS-aware theme, persistence, transition
+    useTheme.ts             # theme persistence, pre-paint adoption, transition
   components/
     Nav, Hero, SoundDemo, Keyboard, PackSelector, NowCard,
     Mechanism, PackLibrary, Catalog, Dossier, AppShowcase,
@@ -62,10 +66,16 @@ src/
 public/
   audio/<pack>/<Code>.mp3   # 682 files, 96 kbps mono
   images/                   # app screenshots, signal-path light + dark, brand mark
-  favicon.png               # M Key small cut, 64 px
-  apple-touch-icon.png      # M Key on paper, 180 px
+  og-image.png              # 1200x630 share card
+  favicon.svg / .ico / -32  # browser icon set
+  icon-192.png, icon-512.png
+  manifest.webmanifest
+  404.html
+  LICENSE.txt
   robots.txt
 scripts/
+  prerender.mjs             # inject the SSR markup into dist/index.html
+  build-brand-assets.mjs    # share card, icons, ICO, manifest
   build-web-audio.py        # WAVs -> public/audio MP3s
   build-diagram-dark.py     # Paper diagram -> dark diagram
   check-web-assets.py       # keyboard/pack/audio/image sync
@@ -74,8 +84,8 @@ scripts/
 ## Audio demo
 
 - The sound is the real pack library, normalized to one down-stroke sample per physical key and encoded to 96 kbps mono MP3. 11 packs × 62 keys = 682 files, 1.5 MB total.
-- Only the active pack is preloaded. Selecting a pack rebuilds the player map and previews a `J` click. The active pack is remembered in `localStorage`.
-- Letters and punctuation play while the visitor types anywhere. Space, Enter, Backspace and arrows are captured only after clicking the keyboard, so normal page navigation is not hijacked. Clicking outside the board releases it.
+- Only the active pack is preloaded: after idle, or on the first key press. Save-Data connections skip the preload. Selecting a pack rebuilds the player map and previews a `J` click. The active pack is remembered in `localStorage`.
+- Letters and punctuation play while the visitor types anywhere. Space, Enter, Backspace and arrows are captured only after clicking or tabbing to the board, so normal page navigation is not hijacked. Clicking outside the board or pressing Escape releases it.
 - To regenerate the production MP3s (requires `ffmpeg` on PATH):
 
   ```powershell
@@ -113,7 +123,9 @@ Useful links:
 
 ## Deploy
 
-The build is a static `dist/` folder. `base: './'` means it works at a root domain or a subpath. Deploy it to any static host; this repository has no GitHub Pages workflow.
+The build is a static `dist/` folder. `base: './'` means it works at a root domain or a subpath. Deploy it to any static host; this repository has no GitHub Pages workflow. `npm run build` prerenders the page, and `public/404.html` is picked up by hosts that support a custom not-found page.
+
+Once a host is chosen, add the production URL as `canonical` and `og:url` in `index.html`. No canonical is emitted until the domain exists.
 
 ### Vercel / Netlify
 
@@ -122,6 +134,10 @@ The build is a static `dist/` folder. `base: './'` means it works at a root doma
 - Output directory: `dist`
 
 No environment variables or server configuration are required.
+
+## License
+
+The website source is MIT; see [`LICENSE`](LICENSE). The audio packs keep their upstream licenses: ten MIT packs and AULA F75 Max under CC0-1.0, listed in each pack dossier and the project notices.
 
 ## Credits
 

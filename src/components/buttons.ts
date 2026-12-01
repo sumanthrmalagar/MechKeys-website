@@ -16,8 +16,8 @@ export function buttonClass(
   }
 
   const sizes: Record<ButtonSize, string> = {
-    md: 'h-12 px-5 text-[13px]',
-    sm: 'h-10 px-3.5 text-[12px]',
+    md: 'h-12 px-5 text-[13.5px]',
+    sm: 'h-11 px-3.5 text-[12.5px]',
   }
 
   return `${base} ${variants[variant]} ${sizes[size]} ${className}`

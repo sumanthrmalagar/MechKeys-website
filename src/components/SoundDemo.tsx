@@ -28,8 +28,10 @@ export function SoundDemo({ demo }: { demo: SoundDemoState }) {
 
         <div className="flex flex-wrap items-center gap-3 border-t border-line-strong pt-3.5">
           <SectionLabel flush>Listen</SectionLabel>
-          <p className="order-3 w-full text-[11.5px] italic text-muted sm:order-none sm:ml-auto sm:w-auto sm:text-[12px]">
-            Click a key, then type anywhere.
+          <p className="order-3 w-full text-[12.5px] italic text-muted sm:order-none sm:ml-auto sm:w-auto sm:text-[13px]">
+            {demo.armed
+              ? 'Keys armed — type anywhere. Tap outside or press Esc to release.'
+              : 'Click or Tab to the board, then type anywhere.'}
           </p>
           <AudioMeter active={demo.isTyping} />
           <SoundToggle muted={demo.muted} onToggle={demo.toggleMute} />
@@ -44,10 +46,10 @@ export function SoundDemo({ demo }: { demo: SoundDemoState }) {
 
           <div className="mx-auto w-full max-w-[820px] min-w-0 lg:mx-0 lg:max-w-none">
             <div className="flex items-baseline justify-between gap-4">
-              <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-faint">
+              <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-faint">
                 Fig. 01 / 65% layout
               </span>
-              <span className="inline-flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.08em] text-muted">
+              <span className="inline-flex items-center gap-2 font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">
                 <i className="inline-block size-1.5 rounded-full bg-rust" />
                 {pack.name} · {pack.typeLabel}
               </span>
@@ -55,9 +57,9 @@ export function SoundDemo({ demo }: { demo: SoundDemoState }) {
 
             <div className="keyboard-mat mt-3">
               <div className="keyboard-case">
-                <div className="flex items-center justify-between gap-3 px-1 pb-2.5 pt-0.5 font-mono text-[7px] uppercase tracking-[0.13em] text-[#b0a293]">
+                <div className="flex items-center justify-between gap-3 px-1 pb-2.5 pt-0.5 font-mono text-[9.5px] uppercase tracking-[0.13em] text-case-label-muted">
                   <span>
-                    <b className="font-medium text-[#d6d1c8]">MechKeys</b> · 65%
+                    <b className="font-medium text-case-label-strong">MechKeys</b> · 65%
                   </span>
                   <span>48 voices</span>
                   <span>Raw Input / evdev</span>
@@ -68,20 +70,21 @@ export function SoundDemo({ demo }: { demo: SoundDemoState }) {
                     pressed={demo.pressed}
                     onPress={demo.pressKey}
                     onRelease={demo.releaseKey}
+                    onArm={demo.arm}
                   />
                 </div>
 
-                <div className="flex items-center justify-between gap-3 px-1 pt-2 font-mono text-[6.5px] uppercase tracking-[0.1em] text-[#9e9183]">
+                <div className="flex items-center justify-between gap-3 px-1 pt-2 font-mono text-[9.5px] uppercase tracking-[0.1em] text-case-label">
                   <span>No typed text</span>
-                  <span className="text-[#c9bca9]">Per-key routing</span>
+                  <span className="text-case-accent">Per-key routing</span>
                   <span>~24 ms</span>
                 </div>
               </div>
             </div>
 
-            <div className="mt-3 flex flex-col gap-1 font-mono text-[7.5px] uppercase tracking-[0.07em] text-faint sm:flex-row sm:justify-between">
+            <div className="mt-3 flex flex-col gap-1 font-mono text-[9.5px] uppercase tracking-[0.07em] text-faint sm:flex-row sm:justify-between">
               <span>Real pack audio · 10 MIT, 1 CC0</span>
-              <span className="hidden sm:inline">Click a key, then type anywhere.</span>
+              <span className="hidden sm:inline">Click or Tab to the board, then type anywhere.</span>
               <span className="sm:hidden">Swipe the board →</span>
             </div>
           </div>

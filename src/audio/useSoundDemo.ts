@@ -13,6 +13,15 @@ const STORAGE_KEY = 'mechkeys-website-pack'
 const MASTER_VOLUME = 0.55
 const PRESS_VISUAL_MS = 220
 const TYPING_PULSE_MS = 280
+const FIRST_LOAD_IDLE_MS = 1200
+
+type IdleWindow = Window & {
+  requestIdleCallback?: (
+    callback: () => void,
+    options?: { timeout: number },
+  ) => number
+  cancelIdleCallback?: (handle: number) => void
+}
 
 function readStoredPack(): string | null {
   try {
@@ -48,6 +57,8 @@ export interface SoundDemo {
   audition: () => void
   muted: boolean
   toggleMute: () => void
+  armed: boolean
+  arm: () => void
   pressed: ReadonlySet<string>
   pressKey: (code: string, arm?: boolean) => void
   releaseKey: (code: string) => void
@@ -55,17 +66,21 @@ export interface SoundDemo {
 }
 
 export function useSoundDemo(): SoundDemo {
-  const [activePackId, setActivePackId] = useState<string>(
-    () => readStoredPack() ?? defaultPackId,
-  )
+  // Default state on both server and first client render so the prerendered
+  // markup hydrates cleanly. The stored pack is applied after mount.
+  const [activePackId, setActivePackId] = useState<string>(defaultPackId)
+  const [ready, setReady] = useState(false)
   const [muted, setMuted] = useState(false)
+  const [armed, setArmed] = useState(false)
   const [pressed, setPressed] = useState<Set<string>>(() => new Set())
   const [isTyping, setIsTyping] = useState(false)
 
   const playersRef = useRef<Map<string, HTMLAudioElement>>(new Map())
+  const warmRef = useRef<(() => void) | null>(null)
   const mutedRef = useRef(muted)
   const armedRef = useRef(false)
   const previewOnLoadRef = useRef(false)
+  const initialLoadRef = useRef(true)
   const typingTimerRef = useRef<number | undefined>(undefined)
   const pressTimersRef = useRef<Map<string, number>>(new Map())
 
@@ -76,8 +91,10 @@ export function useSoundDemo(): SoundDemo {
   }, [muted])
 
   useEffect(() => {
-    storePack(activePackId)
-  }, [activePackId])
+    const stored = readStoredPack()
+    if (stored) setActivePackId(stored)
+    setReady(true)
+  }, [])
 
   const playCode = useCallback((code: string) => {
     if (mutedRef.current) return
@@ -119,9 +136,14 @@ export function useSoundDemo(): SoundDemo {
   }, [])
 
   const pressKey = useCallback(
-    (code: string, arm = false) => {
+    (code: string, armBoard = false) => {
       if (!KEY_CODE_SET.has(code)) return
-      if (arm) armedRef.current = true
+      if (armBoard) {
+        armedRef.current = true
+        setArmed(true)
+      }
+
+      if (playersRef.current.size === 0) warmRef.current?.()
 
       setPressed((current) => {
         if (current.has(code)) return current
@@ -153,6 +175,18 @@ export function useSoundDemo(): SoundDemo {
     pressKey('KeyJ')
   }, [pressKey])
 
+  const arm = useCallback(() => {
+    if (armedRef.current) return
+    armedRef.current = true
+    setArmed(true)
+  }, [])
+
+  const disarm = useCallback(() => {
+    if (!armedRef.current) return
+    armedRef.current = false
+    setArmed(false)
+  }, [])
+
   const selectPack = useCallback(
     (id: string) => {
       if (!packs.some((pack) => pack.id === id)) return
@@ -160,6 +194,7 @@ export function useSoundDemo(): SoundDemo {
         audition()
         return
       }
+      storePack(id)
       previewOnLoadRef.current = true
       setActivePackId(id)
     },
@@ -175,36 +210,83 @@ export function useSoundDemo(): SoundDemo {
     }
   }, [pressKey])
 
-  // Build the active pack's players once, and cache their preload in the browser.
+  // Build the active pack's players once, and cache their preload in the
+  // browser. The first build waits for idle so it never competes with the
+  // page's fonts, styles, and hydration; later pack changes build at once.
   useEffect(() => {
-    const map = new Map<string, HTMLAudioElement>()
-    for (const code of ALL_KEY_CODES) {
-      const audio = new Audio(asset(`audio/${activePackId}/${code}.mp3`))
-      audio.preload = 'auto'
-      audio.volume = MASTER_VOLUME
-      audio.load()
-      map.set(code, audio)
-    }
-    playersRef.current = map
+    if (!ready) return
 
+    let cancelled = false
+    let built = false
     let previewTimer: number | undefined
-    if (previewOnLoadRef.current) {
+    let cancelIdle: (() => void) | undefined
+    let map: Map<string, HTMLAudioElement> | undefined
+
+    const build = () => {
+      if (cancelled || built) return
+      built = true
+
+      const next = new Map<string, HTMLAudioElement>()
+      for (const code of ALL_KEY_CODES) {
+        const audio = new Audio(asset(`audio/${activePackId}/${code}.mp3`))
+        audio.preload = 'auto'
+        audio.volume = MASTER_VOLUME
+        audio.load()
+        next.set(code, audio)
+      }
+      playersRef.current = next
+      map = next
+
+      if (previewOnLoadRef.current) {
+        previewOnLoadRef.current = false
+        previewTimer = window.setTimeout(() => pressKey('KeyJ'), 80)
+      }
+    }
+
+    warmRef.current = build
+
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection
+    if (connection?.saveData) {
       previewOnLoadRef.current = false
-      previewTimer = window.setTimeout(() => pressKey('KeyJ'), 80)
+      return () => {
+        warmRef.current = null
+        map?.forEach(unload)
+      }
+    }
+
+    if (initialLoadRef.current) {
+      initialLoadRef.current = false
+      const idleWindow = window as IdleWindow
+      if (idleWindow.requestIdleCallback) {
+        const handle = idleWindow.requestIdleCallback(build, {
+          timeout: FIRST_LOAD_IDLE_MS,
+        })
+        cancelIdle = () => idleWindow.cancelIdleCallback?.(handle)
+      } else {
+        const handle = window.setTimeout(build, 600)
+        cancelIdle = () => window.clearTimeout(handle)
+      }
+    } else {
+      build()
     }
 
     return () => {
+      cancelled = true
+      warmRef.current = null
+      cancelIdle?.()
       if (previewTimer) window.clearTimeout(previewTimer)
-      map.forEach(unload)
+      map?.forEach(unload)
     }
-  }, [activePackId, pressKey])
+  }, [activePackId, pressKey, ready])
 
-  // Global typing: letters anywhere; navigation keys only after the board is clicked.
+  // Global typing: letters anywhere; navigation keys only after the board is
+  // armed by pointer, focus, or the focusable board itself.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.repeat) return
       const code = event.code
-      if (!KEY_CODE_SET.has(code)) return
 
       const target = event.target
       if (
@@ -214,13 +296,21 @@ export function useSoundDemo(): SoundDemo {
         return
       }
 
+      if (code === 'Escape' && armedRef.current) {
+        event.preventDefault()
+        disarm()
+        return
+      }
+
+      if (!KEY_CODE_SET.has(code)) return
+
       const inBoard =
         target instanceof Element && Boolean(target.closest('.mk-board'))
       const onControl =
         target instanceof Element &&
         Boolean(target.closest('a, button, [role="button"]'))
 
-      if (onControl && !inBoard && (code === 'Enter' || code === 'Space')) {
+      if (onControl && !inBoard && NAV_PREVENT_CODES.has(code)) {
         return
       }
 
@@ -246,10 +336,10 @@ export function useSoundDemo(): SoundDemo {
     function onPointerDown(event: PointerEvent) {
       const target = event.target
       if (target instanceof Element && target.closest('.mk-board')) {
-        armedRef.current = true
+        arm()
         return
       }
-      armedRef.current = false
+      disarm()
     }
 
     function clearPressed() {
@@ -271,7 +361,7 @@ export function useSoundDemo(): SoundDemo {
       document.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('blur', clearPressed)
     }
-  }, [pressKey, releaseKey])
+  }, [arm, disarm, pressKey, releaseKey])
 
   useEffect(() => {
     return () => {
@@ -288,6 +378,8 @@ export function useSoundDemo(): SoundDemo {
     audition,
     muted,
     toggleMute,
+    armed,
+    arm,
     pressed,
     pressKey,
     releaseKey,

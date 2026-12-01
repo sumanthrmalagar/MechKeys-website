@@ -31,12 +31,22 @@ export function Nav({
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!menuOpen) return
 
+    const frame = window.requestAnimationFrame(() => {
+      panelRef.current?.querySelector<HTMLElement>('a, button')?.focus()
+    })
+
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setMenuOpen(false)
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setMenuOpen(false)
+        triggerRef.current?.focus()
+      }
     }
 
     function onPointerDown(event: PointerEvent) {
@@ -50,6 +60,7 @@ export function Nav({
     document.addEventListener('keydown', onKeyDown)
     document.addEventListener('pointerdown', onPointerDown)
     return () => {
+      window.cancelAnimationFrame(frame)
       document.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('pointerdown', onPointerDown)
     }
@@ -64,7 +75,7 @@ export function Nav({
           aria-label="MechKeys home"
         >
           <KeycapMark />
-          <span className="font-serif text-[25px] leading-none tracking-[-0.01em]">
+          <span className="hidden font-serif text-[25px] leading-none tracking-[-0.01em] min-[400px]:inline">
             MechKeys
           </span>
         </a>
@@ -97,6 +108,7 @@ export function Nav({
             Download
           </a>
           <button
+            ref={triggerRef}
             type="button"
             className="inline-flex size-11 items-center justify-center border border-line-strong text-ink transition-colors duration-150 hover:border-ink hover:bg-ink/5"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -113,63 +125,63 @@ export function Nav({
         </div>
       </Container>
 
-      {menuOpen ? (
-        <div
-          id="mobile-menu"
-          className="menu-panel absolute inset-x-0 top-full z-40 border-b border-line-strong bg-paper shadow-[0_24px_40px_-30px_rgba(0,0,0,0.5)] lg:hidden"
-        >
-          <Container className="py-2">
-            <p className="py-2 font-mono text-[8px] uppercase tracking-[0.14em] text-faint">
-              Navigate
-            </p>
-            <ul>
-              {links.map((link, index) => (
-                <li className="border-t border-line" key={link.href}>
-                  <a
-                    className="flex items-baseline justify-between gap-4 py-3"
-                    href={link.href}
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    <span className="font-serif text-[22px] leading-none">
-                      {link.label}
-                    </span>
-                    <span className="font-mono text-[8px] tracking-[0.1em] text-faint">
-                      {String(index).padStart(2, '0')}
-                    </span>
-                  </a>
-                </li>
-              ))}
-              <li className="border-t border-line">
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <span className="font-serif text-[22px] leading-none">
-                    Theme
-                  </span>
-                  <ThemeToggle
-                    theme={theme}
-                    onToggle={onToggleTheme}
-                    showLabel
-                  />
-                </div>
-              </li>
-              <li className="border-t border-line">
+      <div
+        ref={panelRef}
+        id="mobile-menu"
+        hidden={!menuOpen}
+        className="menu-panel absolute inset-x-0 top-full z-40 border-b border-line-strong bg-paper shadow-[0_24px_40px_-30px_rgba(0,0,0,0.5)] lg:hidden"
+      >
+        <Container className="py-2">
+          <p className="py-2 font-mono text-[9.5px] uppercase tracking-[0.14em] text-faint">
+            Navigate
+          </p>
+          <ul>
+            {links.map((link, index) => (
+              <li className="border-t border-line" key={link.href}>
                 <a
                   className="flex items-baseline justify-between gap-4 py-3"
-                  href={github}
-                  target="_blank"
-                  rel="noreferrer"
+                  href={link.href}
                   onClick={() => setMenuOpen(false)}
                 >
-                  <span className="inline-flex items-center gap-2 font-serif text-[22px] leading-none">
-                    <GitHubIcon className="size-4" />
-                    GitHub
+                  <span className="font-serif text-[22px] leading-none">
+                    {link.label}
                   </span>
-                  <ArrowUpRightIcon className="size-3.5 text-faint" />
+                  <span className="font-mono text-[9.5px] tracking-[0.1em] text-faint">
+                    {String(index).padStart(2, '0')}
+                  </span>
                 </a>
               </li>
-            </ul>
-          </Container>
-        </div>
-      ) : null}
+            ))}
+            <li className="border-t border-line">
+              <div className="flex items-center justify-between gap-4 py-3">
+                <span className="font-serif text-[22px] leading-none">
+                  Theme
+                </span>
+                <ThemeToggle
+                  theme={theme}
+                  onToggle={onToggleTheme}
+                  showLabel
+                />
+              </div>
+            </li>
+            <li className="border-t border-line">
+              <a
+                className="flex items-baseline justify-between gap-4 py-3"
+                href={github}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => setMenuOpen(false)}
+              >
+                <span className="inline-flex items-center gap-2 font-serif text-[22px] leading-none">
+                  <GitHubIcon className="size-4" />
+                  GitHub
+                </span>
+                <ArrowUpRightIcon className="size-3.5 text-faint" />
+              </a>
+            </li>
+          </ul>
+        </Container>
+      </div>
     </header>
   )
 }

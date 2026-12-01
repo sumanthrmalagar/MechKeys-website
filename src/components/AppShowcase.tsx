@@ -97,7 +97,7 @@ export function AppShowcase() {
               ))}
             </ul>
 
-            <p className="mt-4 max-w-[34ch] font-mono text-[7px] uppercase leading-[1.7] tracking-[0.05em] text-faint">
+            <p className="mt-4 max-w-[42ch] font-mono text-[9.5px] uppercase leading-[1.7] tracking-[0.05em] text-faint">
               Screenshots use the Paper preview palette; the app follows your
               OS light or dark theme.
             </p>
@@ -122,7 +122,7 @@ export function AppShowcase() {
                   className="w-full border border-line"
                 />
               </div>
-              <figcaption className="mt-3 flex flex-col gap-1 font-mono text-[7.5px] tracking-[0.05em] text-faint sm:flex-row sm:items-center sm:justify-between sm:gap-5">
+              <figcaption className="mt-3 flex flex-col gap-1 font-mono text-[10px] tracking-[0.05em] text-faint sm:flex-row sm:items-center sm:justify-between sm:gap-5">
                 <span>
                   <b className="font-medium tracking-[0.1em] text-muted">
                     Fig. 03
@@ -165,7 +165,7 @@ export function AppShowcase() {
                     <span className="block font-serif text-[16px] leading-none">
                       {shot.title}
                     </span>
-                    <span className="mt-1 block font-mono text-[7px] uppercase tracking-[0.08em] text-faint">
+                    <span className="mt-1 block font-mono text-[9.5px] uppercase tracking-[0.08em] text-faint">
                       {shot.note}
                     </span>
                   </span>

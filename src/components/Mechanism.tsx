@@ -12,7 +12,7 @@ const steps = [
   {
     n: 'ii.',
     title: 'Route',
-    body: 'Each key becomes a category — regular, editing, modifier, navigation, function, media, numpad, lock. Nine groups, per-group gain, hold-repeat, and device filters.',
+    body: 'Each key becomes a category - regular, editing, modifiers, navigation, function, media, numpad, mouse, and locks. Nine groups, per-group gain, hold-repeat, and device filters.',
     fact: 'Nine key groups · category gain',
   },
   {
@@ -27,12 +27,16 @@ export function Mechanism() {
   return (
     <section
       id="mechanism"
+      aria-labelledby="mechanism-heading"
       className="border-t border-line py-[clamp(78px,9vw,126px)]"
     >
       <Container>
         <div className="grid gap-9 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-24">
           <div>
-            <h2 className="text-balance font-serif text-[clamp(2.5rem,5.4vw,3.75rem)] font-normal leading-[0.98] tracking-[-0.02em]">
+            <h2
+              id="mechanism-heading"
+              className="text-balance font-serif text-[clamp(2.5rem,5.4vw,3.75rem)] font-normal leading-[0.98] tracking-[-0.02em]"
+            >
               A keypress,
               <br />
               <em className="italic text-rust">end to end.</em>
@@ -61,7 +65,7 @@ export function Mechanism() {
                   <p className="text-[13px] leading-[1.65] text-muted">
                     {step.body}
                   </p>
-                  <span className="mt-2 block font-mono text-[7.5px] uppercase tracking-[0.1em] text-faint">
+                  <span className="mt-2 block font-mono text-[9.5px] uppercase tracking-[0.1em] text-faint">
                     {step.fact}
                   </span>
                 </div>
@@ -89,7 +93,7 @@ export function Mechanism() {
             decoding="async"
             className="theme-dark-image w-full"
           />
-          <figcaption className="mt-2.5 flex flex-col gap-1 border-t border-line pt-2.5 font-mono text-[8px] tracking-[0.06em] text-faint sm:flex-row sm:items-center sm:justify-between sm:gap-5">
+          <figcaption className="mt-2.5 flex flex-col gap-1 border-t border-line pt-2.5 font-mono text-[9.5px] tracking-[0.06em] text-faint sm:flex-row sm:items-center sm:justify-between sm:gap-5">
             <span>
               <b className="font-medium tracking-[0.1em] text-muted">Fig. 02</b>{' '}
               — Capture → route → pack → mix → output.

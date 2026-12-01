@@ -1,5 +1,5 @@
-const base = import.meta.env.BASE_URL
+declare const __ASSET_BASE__: string
 
 export function asset(path: string): string {
-  return `${base}${path.replace(/^\/+/, '')}`
+  return `${__ASSET_BASE__}${path.replace(/^\/+/, '')}`
 }

@@ -12,7 +12,7 @@ export function PackSelector({
 }) {
   return (
     <aside className="min-w-0" aria-label="Choose a sound pack">
-      <p className="mb-2.5 flex items-center justify-between font-mono text-[8.5px] uppercase tracking-[0.12em] text-faint">
+      <p className="mb-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-faint">
         <span>Choose a switch</span>
         <span>{String(featured.length).padStart(2, '0')}</span>
       </p>
@@ -41,7 +41,7 @@ export function PackSelector({
 
       <a
         href="#packs"
-        className="group mt-3.5 inline-flex items-center gap-2 font-mono text-[8.5px] uppercase tracking-[0.1em] text-muted transition-colors duration-150 hover:text-rust"
+        className="group mt-3.5 inline-flex min-h-11 items-center gap-2 py-2 font-mono text-[10px] uppercase tracking-[0.1em] text-muted transition-colors duration-150 hover:text-rust"
       >
         All eleven packs
         <ArrowRightIcon className="size-3 transition-transform duration-150 group-hover:translate-x-1" />

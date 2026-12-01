@@ -6,7 +6,7 @@ import { buttonClass } from './buttons'
 function DossierRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="mb-1 font-mono text-[7px] uppercase tracking-[0.11em] text-faint">
+      <dt className="mb-1 font-mono text-[9.5px] uppercase tracking-[0.11em] text-faint">
         {label}
       </dt>
       <dd className="break-words text-[11.5px] leading-[1.45] text-ink">
@@ -27,15 +27,14 @@ export function Dossier({
     <aside
       className="relative border border-line-strong bg-card p-6 print-shadow"
       aria-label="Selected pack dossier"
-      aria-live="polite"
     >
       {pack.verified ? (
-        <span className="absolute right-[17px] top-[17px] -rotate-3 border border-rust/60 bg-rust/5 px-1.5 py-1 font-mono text-[7px] uppercase tracking-[0.1em] text-rust">
+        <span className="absolute right-[17px] top-[17px] -rotate-3 border border-rust/60 bg-rust/5 px-1.5 py-1 font-mono text-[9.5px] uppercase tracking-[0.1em] text-rust">
           License verified
         </span>
       ) : null}
 
-      <p className="mb-5 font-mono text-[8px] uppercase tracking-[0.12em] text-faint">
+      <p className="mb-5 font-mono text-[9.5px] uppercase tracking-[0.12em] text-faint">
         Pack dossier
       </p>
 
@@ -55,7 +54,7 @@ export function Dossier({
 
       <div className="mb-5 flex flex-col items-start gap-1.5">
         <a
-          className="inline-flex items-center gap-1.5 border-b border-line pb-px font-mono text-[8px] tracking-[0.06em] text-muted hover:border-rust hover:text-rust"
+          className="inline-flex items-center gap-1.5 border-b border-line py-1 font-mono text-[10px] tracking-[0.06em] text-muted hover:border-rust hover:text-rust"
           href={pack.source}
           target="_blank"
           rel="noreferrer"
@@ -63,7 +62,7 @@ export function Dossier({
           Original source ↗
         </a>
         <a
-          className="inline-flex items-center gap-1.5 border-b border-line pb-px font-mono text-[8px] tracking-[0.06em] text-muted hover:border-rust hover:text-rust"
+          className="inline-flex items-center gap-1.5 border-b border-line py-1 font-mono text-[10px] tracking-[0.06em] text-muted hover:border-rust hover:text-rust"
           href={pack.licenseUrl}
           target="_blank"
           rel="noreferrer"
@@ -81,7 +80,7 @@ export function Dossier({
         Audition this pack
       </button>
 
-      <p className="mt-3.5 font-mono text-[7px] leading-[1.65] tracking-[0.04em] text-faint">
+      <p className="mt-3.5 font-mono text-[9.5px] leading-[1.65] tracking-[0.04em] text-faint">
         MechKeys did not record these packs. The upstream publisher asserts the
         recording rights; every WAV was checked against the source. Evidence
         lives in AUDIO_LICENSE_AUDIT.md and the pack notices.

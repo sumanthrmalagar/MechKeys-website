@@ -5,16 +5,20 @@ export function Keyboard({
   pressed,
   onPress,
   onRelease,
+  onArm,
 }: {
   pressed: ReadonlySet<string>
   onPress: (code: string, arm?: boolean) => void
   onRelease: (code: string) => void
+  onArm: () => void
 }) {
   return (
     <div
       className="mk-board"
       role="group"
-      aria-label="Interactive 65 percent keyboard demo. Click a key, then type anywhere."
+      tabIndex={0}
+      aria-label="Interactive 65 percent keyboard demo. Focus or click the board, then type anywhere."
+      onFocus={onArm}
     >
       {KEY_ROWS.map((row, rowIndex) => (
         <div className="mk-row" key={rowIndex}>
