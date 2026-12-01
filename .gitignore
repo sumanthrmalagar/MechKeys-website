@@ -5,6 +5,7 @@
 # --- Dependencies and build output ---
 node_modules/
 dist/
+dist-ssr/
 .vite/
 build/
 coverage/
@@ -86,3 +87,6 @@ venv/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Impeccable audit reports
+.impeccable/

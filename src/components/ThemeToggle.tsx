@@ -21,7 +21,7 @@ export function ThemeToggle({
         onClick={onToggle}
         aria-label={label}
         title={label}
-        className="inline-flex size-10 items-center justify-center border border-line-strong text-muted transition-colors duration-150 hover:border-ink hover:bg-ink/5 hover:text-ink"
+        className="inline-flex size-11 items-center justify-center border border-line-strong text-muted transition-colors duration-150 hover:border-ink hover:bg-ink/5 hover:text-ink"
       >
         <Icon className="size-4" />
       </button>
@@ -33,7 +33,7 @@ export function ThemeToggle({
       type="button"
       onClick={onToggle}
       aria-label={label}
-      className="inline-flex h-9 items-center gap-2 border border-line-strong px-3 font-mono text-[8px] uppercase tracking-[0.1em] text-muted transition-colors duration-150 hover:border-ink hover:bg-ink/5 hover:text-ink"
+      className="inline-flex h-11 items-center gap-2 border border-line-strong px-3 font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted transition-colors duration-150 hover:border-ink hover:bg-ink/5 hover:text-ink"
     >
       <Icon className="size-3.5" />
       {next === 'dark' ? 'Dark mode' : 'Light mode'}

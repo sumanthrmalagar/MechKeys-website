@@ -6,5 +6,10 @@ import tailwindcss from '@tailwindcss/vite'
 // GitHub Pages project paths, and local previews.
 export default defineConfig({
   base: './',
+  // The SSR build resolves import.meta.env.BASE_URL to "/" even with a
+  // relative base, so prerendered asset URLs use this shared constant.
+  define: {
+    __ASSET_BASE__: JSON.stringify('./'),
+  },
   plugins: [react(), tailwindcss()],
 })

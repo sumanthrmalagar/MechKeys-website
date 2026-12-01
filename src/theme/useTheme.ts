@@ -6,36 +6,37 @@ const STORAGE_KEY = 'mechkeys-theme'
 const LIGHT_THEME_COLOR = '#f4efe6'
 const DARK_THEME_COLOR = '#17120e'
 
-function storedTheme(): Theme | null {
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY)
-    return stored === 'light' || stored === 'dark' ? stored : null
-  } catch {
-    return null
+function applyThemeColor(theme: Theme) {
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) {
+    meta.setAttribute(
+      'content',
+      theme === 'dark' ? DARK_THEME_COLOR : LIGHT_THEME_COLOR,
+    )
   }
 }
 
-function initialTheme(): Theme {
-  const attribute = document.documentElement.dataset.theme
-  if (attribute === 'light' || attribute === 'dark') return attribute
-  return storedTheme() ?? 'light'
-}
-
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(initialTheme)
+  // Light is the server and first-client default so prerendered markup
+  // hydrates cleanly. The pre-paint script in index.html has already set
+  // data-theme; the effect below adopts that choice without re-painting.
+  const [theme, setTheme] = useState<Theme>('light')
   const transitionTimer = useRef<number | undefined>(undefined)
+  const adoptedRef = useRef(false)
 
   useEffect(() => {
+    if (!adoptedRef.current) {
+      adoptedRef.current = true
+      const current = document.documentElement.dataset.theme
+      if ((current === 'light' || current === 'dark') && current !== theme) {
+        setTheme(current)
+        return
+      }
+    }
+
     document.documentElement.dataset.theme = theme
     document.documentElement.style.colorScheme = theme
-
-    const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) {
-      meta.setAttribute(
-        'content',
-        theme === 'dark' ? DARK_THEME_COLOR : LIGHT_THEME_COLOR,
-      )
-    }
+    applyThemeColor(theme)
   }, [theme])
 
   useEffect(() => {

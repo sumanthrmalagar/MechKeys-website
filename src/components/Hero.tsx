@@ -37,7 +37,7 @@ export function Hero() {
           </a>
         </div>
 
-        <p className="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-[8.5px] uppercase tracking-[0.1em] text-faint">
+        <p className="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-[10px] uppercase tracking-[0.1em] text-faint">
           <b className="font-medium text-muted">Windows + Linux</b>
           <span aria-hidden="true" className="text-line-strong">
             ·

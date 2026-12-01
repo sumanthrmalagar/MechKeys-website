@@ -25,15 +25,15 @@ export function Privacy() {
             >
               <span className="block">No account.</span>
               <span className="block">No telemetry.</span>
-              <em className="block italic text-[#dfc1a4]">No typed text.</em>
+              <em className="block italic text-on-ink-accent">No typed text.</em>
             </h2>
             <SectionLabel number="04" tone="ink">
               Privacy
             </SectionLabel>
           </div>
 
-          <div className="border-t border-white/20 pt-5">
-            <p className="mb-4 max-w-[44ch] text-[13.5px] leading-[1.72] text-[#c9bcab] text-pretty">
+          <div className="border-t border-on-ink/20 pt-5">
+            <p className="mb-4 max-w-[44ch] text-[13.5px] leading-[1.72] text-on-ink-muted text-pretty">
               The hook classifies a key into a sound category and discards the
               character.{' '}
               <strong className="font-medium text-on-ink">
@@ -42,7 +42,7 @@ export function Privacy() {
               Per-app auto-mute compares executable names only; window titles
               and document names are never read.
             </p>
-            <p className="mb-5 max-w-[44ch] text-[13.5px] leading-[1.72] text-[#c9bcab] text-pretty">
+            <p className="mb-5 max-w-[44ch] text-[13.5px] leading-[1.72] text-on-ink-muted text-pretty">
               MechKeys has no background network code. The update action opens
               GitHub in your browser. Pack imports are local ZIP conversions.
               Nothing is uploaded.
@@ -56,16 +56,16 @@ export function Privacy() {
               Read the security policy ↗
             </a>
 
-            <ul className="mt-6 border-t border-white/15">
+            <ul className="mt-6 border-t border-on-ink/15">
               {specs.map(([label, value]) => (
                 <li
-                  className="grid grid-cols-[94px_minmax(0,1fr)] gap-3 border-b border-white/10 py-2.5"
+                  className="grid grid-cols-[94px_minmax(0,1fr)] gap-3 border-b border-on-ink/10 py-3"
                   key={label}
                 >
-                  <span className="pt-0.5 font-mono text-[7px] uppercase tracking-[0.1em] text-[#9b8c7b]">
+                  <span className="pt-0.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-on-ink-faint">
                     {label}
                   </span>
-                  <span className="font-mono text-[8px] leading-[1.55] text-[#d5d3cc]">
+                  <span className="font-mono text-[10px] leading-[1.55] text-on-ink-strong">
                     {value}
                   </span>
                 </li>
@@ -74,7 +74,7 @@ export function Privacy() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-1.5 border-t border-white/15 pt-3 font-mono text-[7.5px] uppercase tracking-[0.06em] text-[#9b8c7b] sm:flex-row sm:items-center sm:justify-between sm:gap-5">
+        <div className="mt-10 flex flex-col gap-1.5 border-t border-on-ink/15 pt-3 font-mono text-[9.5px] uppercase tracking-[0.06em] text-on-ink-faint sm:flex-row sm:items-center sm:justify-between sm:gap-5">
           <span>The character is discarded before it can be stored.</span>
           <span className="sm:text-right">
             Self-signed Windows builds, disclosed · checksums in every release

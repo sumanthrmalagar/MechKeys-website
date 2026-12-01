@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light" />
+    <title>404 — MechKeys</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <style>
+      :root {
+        --paper: #f4efe6;
+        --card: #fbf7ef;
+        --ink: #2b2621;
+        --muted: #6b6258;
+        --faint: #74695b;
+        --rust: #a94f2c;
+        --line: rgba(43, 38, 33, 0.15);
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        --mono: Consolas, 'Courier New', monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 32px;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--sans);
+      }
+      main {
+        width: min(680px, 100%);
+        border-top: 1px solid var(--line);
+        padding-top: 32px;
+      }
+      .mark {
+        width: 68px;
+        height: 68px;
+      }
+      .label {
+        margin: 24px 0 0;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+      h1 {
+        margin: 10px 0 0;
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: clamp(64px, 14vw, 120px);
+        line-height: 0.86;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        color: var(--rust);
+      }
+      p {
+        margin: 18px 0 0;
+        max-width: 44ch;
+        font-size: 15px;
+        line-height: 1.65;
+        color: var(--muted);
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 28px;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 18px;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        color: var(--ink);
+        font-size: 13px;
+        text-decoration: none;
+      }
+      a.primary {
+        border-color: var(--ink);
+        background: var(--ink);
+        color: var(--paper);
+      }
+      a:hover {
+        border-color: var(--rust);
+        color: var(--rust);
+      }
+      a.primary:hover {
+        background: var(--rust);
+        border-color: var(--rust);
+        color: #fff7ea;
+      }
+      footer {
+        margin-top: 44px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img
+        class="mark"
+        src="./images/brand/mechkeys-symbol.svg"
+        width="68"
+        height="68"
+        alt=""
+      />
+      <p class="label">404 · Not found</p>
+      <h1>This page isn't<br /><em>in the room.</em></h1>
+      <p>
+        The link may be old, or the address may have a typo. The keyboard demo
+        and every pack are still on the main page.
+      </p>
+      <nav aria-label="Recovery">
+        <a class="primary" href="./">Back to MechKeys</a>
+        <a href="https://github.com/sumanthrmalagar/MechKeys">App source</a>
+      </nav>
+      <footer>MIT © 2026 MechKeys</footer>
+    </main>
+  </body>
+</html>

@@ -72,7 +72,7 @@ export function Footer() {
                 MechKeys
               </span>
             </a>
-            <p className="mt-3.5 max-w-[30ch] text-[11.5px] leading-[1.65] text-faint">
+            <p className="mt-3.5 max-w-[30ch] text-[12px] leading-[1.65] text-faint">
               The switch you chose, everywhere you type. System-wide mechanical
               keyboard sounds for Windows and Linux.
             </p>
@@ -80,7 +80,7 @@ export function Footer() {
 
           {groups.map((group) => (
             <div key={group.title}>
-              <h2 className="mb-3 font-mono text-[7.5px] uppercase tracking-[0.13em] text-faint">
+              <h2 className="mb-3 font-mono text-[9.5px] uppercase tracking-[0.13em] text-faint">
                 {group.title}
               </h2>
               <ul className="flex flex-col gap-2">
@@ -89,7 +89,7 @@ export function Footer() {
                   return (
                     <li key={link.label}>
                       <a
-                        className="text-[11.5px] text-muted transition-colors duration-150 hover:text-rust"
+                        className="inline-block py-0.5 text-[12px] text-muted transition-colors duration-150 hover:text-rust"
                         href={link.href}
                         {...(external
                           ? { target: '_blank', rel: 'noreferrer' }
@@ -105,8 +105,16 @@ export function Footer() {
           ))}
         </div>
 
-        <div className="mt-10 flex flex-col gap-2 border-t border-line pt-4 font-mono text-[7.5px] leading-[1.6] tracking-[0.05em] text-faint sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-          <span>MIT © 2026 MechKeys · Made in the open</span>
+        <div className="mt-10 flex flex-col gap-2 border-t border-line pt-4 font-mono text-[9.5px] leading-[1.6] tracking-[0.05em] text-faint sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+          <span>
+            <a
+              className="border-b border-line text-muted transition-colors hover:border-rust hover:text-rust"
+              href="./LICENSE.txt"
+            >
+              MIT
+            </a>{' '}
+            © 2026 MechKeys · Made in the open
+          </span>
           <span className="max-w-[62ch] sm:text-right">
             Audio: Shreyas, tplai, Chris Brodie, Ploszy, SL4RZX. Not affiliated
             with any keyboard or switch manufacturer.
