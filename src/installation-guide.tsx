@@ -7,6 +7,9 @@ import '@fontsource/ibm-plex-mono/latin-400.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './index.css'
 import { InstallationGuide } from './components/InstallationGuide'
+import { setAssetBase } from './lib/asset'
+
+setAssetBase('./')
 
 const container = document.getElementById('root')!
 

@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="light" />
     <title>404 — MechKeys</title>
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" href="data:," />
     <style>
       :root {
         --paper: #f4efe6;
@@ -113,13 +113,31 @@
   </head>
   <body>
     <main>
-      <img
+      <svg
         class="mark"
-        src="./images/brand/mechkeys-symbol.svg"
+        viewBox="0 0 256 256"
         width="68"
         height="68"
-        alt=""
-      />
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          fill="#0A0A0A"
+          d="M 67 40 L 179 40 A 58 58 0 0 1 237 98 L 237 170 A 58 58 0 0 1 179 228 L 67 228 A 38 38 0 0 1 29 190 L 29 78 A 38 38 0 0 1 67 40 Z"
+        />
+        <path
+          fill="#EC4D26"
+          d="M 57 28 L 169 28 A 58 58 0 0 1 227 86 L 227 158 A 58 58 0 0 1 169 216 L 57 216 A 38 38 0 0 1 19 178 L 19 66 A 38 38 0 0 1 57 28 Z"
+        />
+        <path
+          fill="#E1D5BD"
+          d="M 58 41 L 170 41 A 44 44 0 0 1 214 85 L 214 159 A 44 44 0 0 1 170 203 L 58 203 A 26 26 0 0 1 32 177 L 32 67 A 26 26 0 0 1 58 41 Z"
+        />
+        <path
+          fill="#0A0A0A"
+          d="M 63 174 L 63 70 L 89 70 L 123 130 L 157 70 L 183 70 L 183 174 L 157 174 L 157 110 L 123 166 L 89 110 L 89 174 Z"
+        />
+      </svg>
       <p class="label">404 · Not found</p>
       <h1>This page isn't<br /><em>in the room.</em></h1>
       <p>
@@ -127,10 +145,44 @@
         and every pack are still on the main page.
       </p>
       <nav aria-label="Recovery">
-        <a class="primary" href="./">Back to MechKeys</a>
+        <a class="primary" id="home-link" href="/">Back to MechKeys</a>
         <a href="https://github.com/sumanthrmalagar/MechKeys">App source</a>
       </nav>
       <footer>MIT © 2026 MechKeys</footer>
     </main>
+    <script>
+      // A custom 404 page is served at the requested path, so a relative
+      // link can point into the missing folder. Walk up from the current path
+      // and use the first ancestor that serves the site favicon.
+      ;(function () {
+        var link = document.getElementById('home-link')
+        if (!link || !window.fetch) return
+
+        var segments = location.pathname.split('/').filter(Boolean)
+        var candidates = []
+        for (var i = segments.length; i >= 0; i -= 1) {
+          var parts = segments.slice(0, i)
+          candidates.push('/' + (parts.length ? parts.join('/') + '/' : ''))
+        }
+
+        function check(index) {
+          if (index >= candidates.length) {
+            link.href = '/'
+            return
+          }
+          var base = candidates[index]
+          fetch(base + 'favicon.svg', { method: 'HEAD', cache: 'no-store' })
+            .then(function (response) {
+              if (response.ok) link.href = base
+              else check(index + 1)
+            })
+            .catch(function () {
+              check(index + 1)
+            })
+        }
+
+        check(0)
+      })()
+    </script>
   </body>
 </html>

@@ -7,8 +7,10 @@ const groups = [
     links: [
       { label: 'Listen', href: '#sound' },
       { label: 'Sound packs', href: '#packs' },
-      { label: 'The app', href: '#app' },
+      { label: 'Pack library', href: './packs/' },
+      { label: 'Releases', href: './releases.html' },
       { label: 'Installation guide', href: './installation-guide.html' },
+      { label: 'Privacy', href: './privacy.html' },
     ],
   },
   {
@@ -16,21 +18,11 @@ const groups = [
     links: [
       { label: 'GitHub', href: 'https://github.com/sumanthrmalagar/MechKeys' },
       {
-        label: 'Releases',
-        href: 'https://github.com/sumanthrmalagar/MechKeys/releases',
-      },
-      {
-        label: 'Security',
-        href: 'https://github.com/sumanthrmalagar/MechKeys/blob/main/SECURITY.md',
-      },
-      {
-        label: 'MIT License',
-        href: 'https://github.com/sumanthrmalagar/MechKeys/blob/main/LICENSE',
-      },
-      {
         label: 'Issues',
         href: 'https://github.com/sumanthrmalagar/MechKeys/issues',
       },
+      { label: 'Security', href: './security.html' },
+      { label: 'License', href: './license.html' },
     ],
   },
   {
@@ -40,18 +32,9 @@ const groups = [
         label: 'README',
         href: 'https://github.com/sumanthrmalagar/MechKeys#readme',
       },
-      {
-        label: 'Pack schema',
-        href: 'https://github.com/sumanthrmalagar/MechKeys/blob/main/PACK_SCHEMA.md',
-      },
-      {
-        label: 'Audio notices',
-        href: 'https://github.com/sumanthrmalagar/MechKeys/blob/main/sounds/packs/THIRD_PARTY_NOTICES.md',
-      },
-      {
-        label: 'Software notices',
-        href: 'https://github.com/sumanthrmalagar/MechKeys/blob/main/THIRD_PARTY_NOTICES.md',
-      },
+      { label: 'Pack schema', href: './docs/pack-schema.html' },
+      { label: 'Audio notices', href: './licenses/audio.html' },
+      { label: 'Software notices', href: './licenses/software.html' },
     ],
   },
 ]
@@ -109,7 +92,7 @@ export function Footer() {
           <span>
             <a
               className="border-b border-line text-muted transition-colors hover:border-rust hover:text-rust"
-              href="./LICENSE.txt"
+              href="./license.html"
             >
               MIT
             </a>{' '}

@@ -25,6 +25,7 @@ coverage/
 # README.md is kept because it is the public entry point.
 *.md
 !README.md
+!BugHuntV*.md
 
 # Agent / skill instructions that are machine-local, not product docs
 AGENTS.md
@@ -90,3 +91,6 @@ desktop.ini
 
 # Impeccable audit reports
 .impeccable/
+
+
+BugHuntV1.md

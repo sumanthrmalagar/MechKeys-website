@@ -1,10 +1,5 @@
 import type { ReactNode } from 'react'
-import {
-  checksumsUrl,
-  latestReleaseUrl,
-  releaseVersion,
-  signingStatusUrl,
-} from '../data/links'
+import { releaseVersion } from '../data/links'
 import { LinuxIcon, WindowsIcon } from './Icons'
 import { KeycapMark } from './KeycapMark'
 import { Container } from './Container'
@@ -26,21 +21,11 @@ const steps: { n: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         Compare the file against{' '}
-        <a
-          className={inlineLink}
-          href={checksumsUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
+        <a className={inlineLink} href="./releases.html#verify">
           SHA256SUMS-1.8.0.txt
         </a>
         . On Windows the build is self-signed: read the{' '}
-        <a
-          className={inlineLink}
-          href={signingStatusUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
+        <a className={inlineLink} href="./releases.html#verify">
           signing status
         </a>
         , choose More info, then Run anyway.
@@ -78,21 +63,11 @@ export function Download() {
         </p>
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
-          <a
-            className={buttonClass('ink', 'md')}
-            href={latestReleaseUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a className={buttonClass('ink', 'md')} href="./releases.html">
             <WindowsIcon className="size-4" />
             Windows 10 / 11
           </a>
-          <a
-            className={buttonClass('outline', 'md')}
-            href={latestReleaseUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a className={buttonClass('outline', 'md')} href="./releases.html">
             <LinuxIcon className="size-4" />
             Linux tar.gz / .deb
           </a>
@@ -103,9 +78,12 @@ export function Download() {
             <h3 className="font-serif text-[24px] font-normal leading-none">
               Before you install
             </h3>
-            <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-faint">
+            <a
+              className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-faint transition-colors hover:text-rust"
+              href="./releases.html"
+            >
               {releaseVersion}
-            </span>
+            </a>
           </div>
 
           <ol className="mt-6 grid border-t border-line sm:grid-cols-3">

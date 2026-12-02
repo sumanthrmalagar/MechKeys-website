@@ -1,5 +1,6 @@
 import type { SoundPack } from '../data/packs'
 import { packs } from '../data/packs'
+import { ArrowRightIcon } from './Icons'
 import { Catalog } from './Catalog'
 import { Container } from './Container'
 import { Dossier } from './Dossier'
@@ -51,8 +52,22 @@ export function PackLibrary({
             onPrefetch={onPrefetch}
           />
           <div className="lg:sticky lg:top-6">
-            <Dossier pack={activePack} onAudition={onAudition} />
+            <Dossier
+              pack={activePack}
+              pageHref={`./packs/${activePack.id}.html`}
+              onAudition={onAudition}
+            />
           </div>
+        </div>
+
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line-strong pt-4">
+          <p className="max-w-[60ch] font-mono text-[9.5px] uppercase leading-[1.7] tracking-[0.06em] text-faint">
+            Every pack has a page: full board, creator, license, and source.
+          </p>
+          <a className="text-link" href="./packs/">
+            Browse the full library
+            <ArrowRightIcon className="size-3.5" />
+          </a>
         </div>
       </Container>
     </section>
