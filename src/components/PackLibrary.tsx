@@ -9,10 +9,12 @@ export function PackLibrary({
   activePack,
   onSelect,
   onAudition,
+  onPrefetch,
 }: {
   activePack: SoundPack
   onSelect: (id: string) => void
   onAudition: () => void
+  onPrefetch: (id: string) => void
 }) {
   return (
     <section
@@ -42,7 +44,12 @@ export function PackLibrary({
         </div>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)] lg:gap-16 lg:items-start">
-          <Catalog packs={packs} activeId={activePack.id} onSelect={onSelect} />
+          <Catalog
+            packs={packs}
+            activeId={activePack.id}
+            onSelect={onSelect}
+            onPrefetch={onPrefetch}
+          />
           <div className="lg:sticky lg:top-6">
             <Dossier pack={activePack} onAudition={onAudition} />
           </div>

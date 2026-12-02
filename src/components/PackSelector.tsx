@@ -5,10 +5,12 @@ export function PackSelector({
   featured,
   activeId,
   onSelect,
+  onPrefetch,
 }: {
   featured: SoundPack[]
   activeId: string
   onSelect: (id: string) => void
+  onPrefetch: (id: string) => void
 }) {
   return (
     <aside className="min-w-0" aria-label="Choose a sound pack">
@@ -26,6 +28,8 @@ export function PackSelector({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onSelect(pack.id)}
+                onPointerEnter={() => onPrefetch(pack.id)}
+                onFocus={() => onPrefetch(pack.id)}
                 className={`pack-selector-row ${active ? 'is-active' : ''}`}
               >
                 <span className="pack-selector-num">

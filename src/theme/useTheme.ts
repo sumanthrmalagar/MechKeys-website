@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type Theme = 'light' | 'dark'
 
-const STORAGE_KEY = 'mechkeys-theme'
 const LIGHT_THEME_COLOR = '#f4efe6'
 const DARK_THEME_COLOR = '#17120e'
 
@@ -17,25 +16,15 @@ function applyThemeColor(theme: Theme) {
 }
 
 export function useTheme() {
-  // Light is the server and first-client default so prerendered markup
-  // hydrates cleanly. The pre-paint script in index.html has already set
-  // data-theme; the effect below adopts that choice without re-painting.
+  // Every load starts light. The toggle is session-only: no stored preference
+  // can reopen the site in dark mode.
   const [theme, setTheme] = useState<Theme>('light')
   const transitionTimer = useRef<number | undefined>(undefined)
-  const adoptedRef = useRef(false)
 
   useEffect(() => {
-    if (!adoptedRef.current) {
-      adoptedRef.current = true
-      const current = document.documentElement.dataset.theme
-      if ((current === 'light' || current === 'dark') && current !== theme) {
-        setTheme(current)
-        return
-      }
-    }
-
-    document.documentElement.dataset.theme = theme
-    document.documentElement.style.colorScheme = theme
+    const root = document.documentElement
+    root.dataset.theme = theme
+    root.style.colorScheme = theme === 'dark' ? 'dark' : 'only light'
     applyThemeColor(theme)
   }, [theme])
 
@@ -48,12 +37,6 @@ export function useTheme() {
 
   const toggleTheme = useCallback(() => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark'
-
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next)
-    } catch {
-      /* Private mode: the choice still applies for this visit. */
-    }
 
     const root = document.documentElement
     root.classList.add('theme-transition')

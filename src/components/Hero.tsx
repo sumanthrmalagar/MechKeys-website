@@ -1,3 +1,4 @@
+import { latestReleaseUrl } from '../data/links'
 import { ArrowUpRightIcon, DownloadIcon } from './Icons'
 import { buttonClass } from './buttons'
 import { Container } from './Container'
@@ -22,7 +23,12 @@ export function Hero() {
         </p>
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
-          <a className={buttonClass('ink', 'md')} href="#download">
+          <a
+            className={buttonClass('ink', 'md')}
+            href={latestReleaseUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
             <DownloadIcon className="size-4" />
             Download
           </a>

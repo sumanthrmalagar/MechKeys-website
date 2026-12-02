@@ -4,10 +4,12 @@ export function Catalog({
   packs,
   activeId,
   onSelect,
+  onPrefetch,
 }: {
   packs: SoundPack[]
   activeId: string
   onSelect: (id: string) => void
+  onPrefetch: (id: string) => void
 }) {
   return (
     <div role="group" aria-label="All sound packs">
@@ -28,6 +30,8 @@ export function Catalog({
               key={pack.id}
               aria-pressed={active}
               onClick={() => onSelect(pack.id)}
+              onPointerEnter={() => onPrefetch(pack.id)}
+              onFocus={() => onPrefetch(pack.id)}
             >
               <span className="catalog-num">
                 {String(index + 1).padStart(2, '0')}

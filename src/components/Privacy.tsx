@@ -74,11 +74,8 @@ export function Privacy() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-1.5 border-t border-on-ink/15 pt-3 font-mono text-[9.5px] uppercase tracking-[0.06em] text-on-ink-faint sm:flex-row sm:items-center sm:justify-between sm:gap-5">
-          <span>The character is discarded before it can be stored.</span>
-          <span className="sm:text-right">
-            Self-signed Windows builds, disclosed · checksums in every release
-          </span>
+        <div className="mt-10 border-t border-on-ink/15 pt-3 font-mono text-[9.5px] uppercase tracking-[0.06em] text-on-ink-faint">
+          The character is discarded before it can be stored.
         </div>
       </Container>
     </section>

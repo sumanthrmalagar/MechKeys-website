@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { latestReleaseUrl } from '../data/links'
 import type { Theme } from '../theme/useTheme'
 import {
   ArrowUpRightIcon,
@@ -96,14 +97,24 @@ export function Nav({
             <ArrowUpRightIcon className="size-3" />
           </a>
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-          <a className={buttonClass('ink', 'sm')} href="#download">
+          <a
+            className={buttonClass('ink', 'sm')}
+            href={latestReleaseUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
             <DownloadIcon className="size-3.5" />
             Download
           </a>
         </nav>
 
         <div className="ml-auto flex items-center gap-2 lg:hidden">
-          <a className={buttonClass('ink', 'sm')} href="#download">
+          <a
+            className={buttonClass('ink', 'sm')}
+            href={latestReleaseUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
             <DownloadIcon className="size-3.5" />
             Download
           </a>
