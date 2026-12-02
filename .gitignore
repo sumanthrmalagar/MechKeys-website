@@ -26,6 +26,7 @@ coverage/
 *.md
 !README.md
 !BugHuntV*.md
+!PerformanceAuditV*.md
 
 # Agent / skill instructions that are machine-local, not product docs
 AGENTS.md
@@ -94,3 +95,4 @@ desktop.ini
 
 
 BugHuntV1.md
+PerformanceAuditV1.md
