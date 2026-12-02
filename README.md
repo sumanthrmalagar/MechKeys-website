@@ -2,7 +2,7 @@
 
 Production marketing site for [MechKeys](https://github.com/sumanthrmalagar/MechKeys) — system-wide mechanical keyboard sounds for Windows and Linux.
 
-The site is a single persuasive landing page built around an interactive 65% keyboard. Visitors hear the real pack library, switch packs, read the licensing paperwork, and download the app. It ships in a warm light theme and a warm dark theme.
+The site is a persuasive landing page built around an interactive 65% keyboard, plus a separate installation guide. Visitors hear the real pack library, switch packs, read the licensing paperwork, and download the app. It ships in a warm light theme and a warm dark theme.
 
 ## Stack
 
@@ -32,37 +32,53 @@ npm run preview     # serve the built site
 npm run brand       # regenerate the share image, icons, and manifest
 ```
 
-`npm run build` renders the page to static HTML with `react-dom/server`, injects it into `dist/index.html`, then hydrates it in the browser. The prerender pass also gives no-JS visitors and link crawlers the real content.
+`npm run build` renders both pages to static HTML with `react-dom/server`, injects them into `dist/index.html` and `dist/installation-guide.html`, then hydrates them in the browser. The prerender pass also gives no-JS visitors and link crawlers the real content.
+
+## Pages
+
+- `/` — the landing page: the keyboard demo, pack library, mechanism, app screenshots, privacy, download, and the Installation Guide callout.
+- `/installation-guide.html` — a prerendered Read page with requirements, build selection, checksum verification, Windows and Linux installs, first-run/audio setup, pack import, troubleshooting, and uninstall. It is linked from the homepage guide section and the footer.
 
 ## Themes
 
-- The site opens in **light mode by default**. An inline script in `index.html` sets `data-theme` before paint, so the light page never flashes dark (or the reverse for a returning dark-mode visitor).
-- The toggle lives in the desktop nav (moon/sun icon) and in the mobile menu's **Theme** row.
-- A manual choice is stored in `localStorage` under `mechkeys-theme` and is honoured on the next visit. The site does not auto-follow the OS preference.
+- The site always opens in **light mode**. `data-theme="light"` is set on `<html>`, so the first paint is light for every visitor regardless of OS preference or earlier visits.
+- The toggle lives in the desktop nav (moon/sun icon) and in the mobile menu's **Theme** row. It switches to dark for the current visit only.
+- Theme choices are not persisted; reloading always returns to light. The site does not auto-follow the OS preference.
 - All colors are theme tokens in `src/index.css`. `useTheme` also updates `color-scheme` and the browser `theme-color`.
 - The dark theme keeps the cream keycaps, darkens the desk mat, case and privacy block, brightens the rust accent, and swaps the signal-path diagram for a dark variant. The app screenshots remain Paper screenshots and the site says so.
 - Colors crossfade for 200ms on a toggle; `prefers-reduced-motion` skips the transition.
 
+## Welcome screen
+
+- Every full page load opens on a paper title card: one cream `M` keycap, the serif wordmark, **Every key, in its own voice.**, a mono “Warming the desk” status, and a thin scanning rust rule.
+- It waits for the reading fonts and hydration, holds for at least 900ms, then shows “Ready” as the keycap presses and the paper lifts. A hard 1.6s font timeout prevents a slow request from trapping anyone.
+- Any pointer press or key skips the card. It is rendered in the prerendered HTML so there is no flash of the page underneath, and a `<noscript>` rule removes it when scripts are unavailable. It does not wait for the audio pack decode.
+- Reduced motion hides the scanning rule and replaces the lift with an immediate fade.
+
 ## Project structure
 
 ```
-index.html                  # Vite shell, metadata, prerender target
+index.html                  # landing page shell, metadata, prerender target
+installation-guide.html     # installation guide shell and metadata
 src/
-  App.tsx                   # section composition
-  main.tsx                  # fonts, CSS, hydration
-  entry-server.tsx          # prerender entry
+  App.tsx                   # landing-page composition
+  main.tsx                  # landing-page fonts, CSS, hydration
+  installation-guide.tsx    # guide fonts, CSS, hydration
+  entry-server.tsx          # SSR entry for both pages
   index.css                 # theme tokens, keyboard, catalog, motion
   data/
     packs.ts                # all 11 packs, licenses, provenance
     keyboard.ts             # 62-key 65% layout + key codes
+    links.ts                # release, checksum, signing, and manual URLs
   audio/
-    useSoundDemo.ts         # pack players, global typing, arm state
+    useSoundDemo.ts         # Web Audio buffers, global typing, arm state
   theme/
-    useTheme.ts             # theme persistence, pre-paint adoption, transition
+    useTheme.ts             # session theme state, transition
   components/
     Nav, Hero, SoundDemo, Keyboard, PackSelector, NowCard,
-    Mechanism, PackLibrary, Catalog, Dossier, AppShowcase,
-    Privacy, Download, Footer, ThemeToggle, icons, UI primitives
+    Welcome, Mechanism, PackLibrary, Catalog, Dossier, AppShowcase,
+    Privacy, Download, GuideCallout, InstallationGuide,
+    Footer, ThemeToggle, icons, UI primitives
 public/
   audio/<pack>/<Code>.mp3   # 682 files, 96 kbps mono
   images/                   # app screenshots, signal-path light + dark, brand mark
@@ -84,7 +100,8 @@ scripts/
 ## Audio demo
 
 - The sound is the real pack library, normalized to one down-stroke sample per physical key and encoded to 96 kbps mono MP3. 11 packs × 62 keys = 682 files, 1.5 MB total.
-- Only the active pack is preloaded: after idle, or on the first key press. Save-Data connections skip the preload. Selecting a pack rebuilds the player map and previews a `J` click. The active pack is remembered in `localStorage`.
+- Playback uses the Web Audio API: each pack is fetched once, decoded into per-key `AudioBuffer`s, and played through `AudioBufferSourceNode`s with a 48-voice cap. The active pack preloads after idle, when the demo scrolls near the viewport, or when the board or a pack row is hovered/focused. Home-row keys decode first.
+- Decoded packs are cached (four at a time). Selecting a pack keeps the previous pack playable until the new one finishes decoding, then previews a `J` click. Save-Data connections skip speculative preloading; an explicit press or pack selection still loads that pack. The active pack is remembered in `localStorage`.
 - Letters and punctuation play while the visitor types anywhere. Space, Enter, Backspace and arrows are captured only after clicking or tabbing to the board, so normal page navigation is not hijacked. Clicking outside the board or pressing Escape releases it.
 - To regenerate the production MP3s (requires `ffmpeg` on PATH):
 

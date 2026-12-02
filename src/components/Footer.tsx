@@ -8,7 +8,7 @@ const groups = [
       { label: 'Listen', href: '#sound' },
       { label: 'Sound packs', href: '#packs' },
       { label: 'The app', href: '#app' },
-      { label: 'Download', href: '#download' },
+      { label: 'Installation guide', href: './installation-guide.html' },
     ],
   },
   {

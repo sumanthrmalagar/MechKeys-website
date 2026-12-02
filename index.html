@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="only light" />
     <meta name="theme-color" content="#f4efe6" />
     <meta
       name="description"
@@ -43,24 +43,17 @@
     <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script>
-      // Light is the default. A manual dark/light choice is remembered.
-      ;(() => {
-        let theme = 'light'
-        try {
-          const stored = localStorage.getItem('mechkeys-theme')
-          if (stored === 'light' || stored === 'dark') theme = stored
-        } catch {
-          theme = 'light'
+    <noscript>
+      <style>
+        .mk-welcome {
+          display: none !important;
         }
-        document.documentElement.dataset.theme = theme
-        document.documentElement.style.colorScheme = theme
-        const meta = document.querySelector('meta[name="theme-color"]')
-        if (meta) {
-          meta.setAttribute('content', theme === 'dark' ? '#17120e' : '#f4efe6')
+        html.welcome-open,
+        html:has(.mk-welcome) {
+          overflow: auto !important;
         }
-      })()
-    </script>
+      </style>
+    </noscript>
     <title>MechKeys — Every key, in its own voice</title>
     <script type="application/ld+json">
       {

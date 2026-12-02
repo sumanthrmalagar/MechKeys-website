@@ -1,39 +1,59 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { asset } from '../lib/asset'
-import { ArrowUpRightIcon } from './Icons'
 import { Container } from './Container'
 import { SectionLabel } from './SectionLabel'
 
-const mainShot = {
-  src: 'images/settings-sound-pack.png',
-  alt: 'MechKeys Settings, Sound pack tab, showing the Cherry MX Blue creator, MIT license, source, and verified status.',
-  width: 1000,
-  height: 840,
+type Screenshot = {
+  id: string
+  src: string
+  alt: string
+  width: number
+  height: number
+  title: string
+  note: string
+  caption: string
 }
 
-const gallery = [
+const screenshots: Screenshot[] = [
   {
+    id: 'sound-pack',
+    src: 'images/settings-sound-pack.png',
+    alt: 'MechKeys Settings, Sound pack tab, showing the Cherry MX Blue creator, MIT license, source, and verified status.',
+    width: 1000,
+    height: 840,
+    title: 'Sound pack',
+    note: 'Creator · license · source',
+    caption: 'The Sound pack tab.',
+  },
+  {
+    id: 'pack-manager',
     src: 'images/pack-manager.png',
     alt: 'MechKeys Pack Manager listing eleven packs with Cherry MX Blue selected and its license and provenance shown.',
     width: 1100,
     height: 900,
     title: 'Pack Manager',
     note: 'Search · preview · import',
+    caption: 'The Pack Manager.',
   },
   {
+    id: 'categories',
     src: 'images/categories.png',
     alt: 'MechKeys Settings, Categories tab, listing nine key groups with gain sliders.',
     width: 1000,
     height: 840,
     title: 'Categories',
     note: 'Nine groups · gain',
+    caption: 'The Categories tab.',
   },
   {
+    id: 'automation',
     src: 'images/automation.png',
     alt: 'MechKeys Settings, Automation tab, with per-app auto-mute, microphone mute, and opt-in mouse click sounds.',
     width: 1000,
     height: 840,
     title: 'Automation',
     note: 'Per-app mute · mic · mouse',
+    caption: 'The Automation tab.',
   },
 ]
 
@@ -53,6 +73,41 @@ const ticks = [
 ]
 
 export function AppShowcase() {
+  const [activeId, setActiveId] = useState(screenshots[0].id)
+  const previewRef = useRef<HTMLDivElement>(null)
+  const scrollOnChangeRef = useRef(false)
+
+  const active =
+    screenshots.find((screenshot) => screenshot.id === activeId) ??
+    screenshots[0]
+
+  const scrollPreview = useCallback(() => {
+    const node = previewRef.current
+    if (!node) return
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    node.scrollIntoView({
+      behavior: reduce ? 'auto' : 'smooth',
+      block: 'nearest',
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!scrollOnChangeRef.current) return
+    scrollOnChangeRef.current = false
+    scrollPreview()
+  }, [activeId, scrollPreview])
+
+  function selectShot(id: string, fromPointer: boolean) {
+    if (id === activeId) {
+      if (fromPointer) scrollPreview()
+      return
+    }
+
+    scrollOnChangeRef.current = fromPointer
+    setActiveId(id)
+  }
+
   return (
     <section
       id="app"
@@ -103,77 +158,85 @@ export function AppShowcase() {
             </p>
           </div>
 
-          <a
-            className="group block"
-            href={asset(mainShot.src)}
-            target="_blank"
-            rel="noreferrer"
-            title="Open the full-size screenshot"
-          >
-            <figure>
-              <div className="border border-line-strong bg-paper p-2 print-shadow-lg transition-colors duration-150 group-hover:border-ink">
-                <img
-                  src={asset(mainShot.src)}
-                  alt={mainShot.alt}
-                  width={mainShot.width}
-                  height={mainShot.height}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full border border-line"
-                />
-              </div>
-              <figcaption className="mt-3 flex flex-col gap-1 font-mono text-[10px] tracking-[0.05em] text-faint sm:flex-row sm:items-center sm:justify-between sm:gap-5">
-                <span>
-                  <b className="font-medium tracking-[0.1em] text-muted">
-                    Fig. 03
-                  </b>{' '}
-                  — The Sound pack tab.
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  The real app, not a mockup
-                  <ArrowUpRightIcon className="size-3" />
-                </span>
-              </figcaption>
-            </figure>
-          </a>
+          <figure className="min-w-0">
+            <div
+              ref={previewRef}
+              id="app-preview"
+              className="border border-line-strong bg-paper p-2 print-shadow-lg"
+            >
+              <img
+                src={asset(active.src)}
+                alt={active.alt}
+                width={active.width}
+                height={active.height}
+                loading="lazy"
+                decoding="async"
+                className="w-full border border-line"
+              />
+            </div>
+            <figcaption className="mt-3 flex flex-col gap-1 font-mono text-[10px] tracking-[0.05em] text-faint sm:flex-row sm:items-center sm:justify-between sm:gap-5">
+              <span aria-live="polite">{active.caption}</span>
+              <span>The real app, not a mockup</span>
+            </figcaption>
+          </figure>
         </div>
 
-        <div className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0">
-          {gallery.map((shot) => (
-            <a
-              className="group block min-w-[260px] snap-start sm:min-w-0"
-              key={shot.src}
-              href={asset(shot.src)}
-              target="_blank"
-              rel="noreferrer"
-              title={`Open the full-size ${shot.title} screenshot`}
-            >
-              <figure>
-                <div className="border border-line-strong bg-paper p-1.5 transition-colors duration-150 group-hover:border-ink">
+        <div
+          role="group"
+          aria-label="App screenshots"
+          className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4"
+        >
+          {screenshots.map((screenshot) => {
+            const selected = screenshot.id === activeId
+
+            return (
+              <button
+                key={screenshot.id}
+                type="button"
+                aria-pressed={selected}
+                aria-controls="app-preview"
+                aria-label={`Preview ${screenshot.title}`}
+                onClick={(event) => selectShot(screenshot.id, event.detail > 0)}
+                className="group block min-w-[260px] snap-start text-left sm:min-w-0"
+              >
+                <span
+                  className={`block border bg-paper p-1.5 transition-colors duration-150 ${
+                    selected
+                      ? 'border-rust'
+                      : 'border-line-strong group-hover:border-ink'
+                  }`}
+                >
                   <img
-                    src={asset(shot.src)}
-                    alt={shot.alt}
-                    width={shot.width}
-                    height={shot.height}
+                    src={asset(screenshot.src)}
+                    alt=""
+                    width={screenshot.width}
+                    height={screenshot.height}
                     loading="lazy"
                     decoding="async"
                     className="aspect-[4/3] w-full border border-line object-cover object-top"
                   />
-                </div>
-                <figcaption className="mt-2 flex items-center justify-between gap-3">
+                </span>
+                <span className="mt-2 flex items-center justify-between gap-3">
                   <span>
                     <span className="block font-serif text-[16px] leading-none">
-                      {shot.title}
+                      {screenshot.title}
                     </span>
                     <span className="mt-1 block font-mono text-[9.5px] uppercase tracking-[0.08em] text-faint">
-                      {shot.note}
+                      {screenshot.note}
                     </span>
                   </span>
-                  <ArrowUpRightIcon className="size-3 text-faint transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                </figcaption>
-              </figure>
-            </a>
-          ))}
+                  <span
+                    className={`font-mono text-[9.5px] uppercase tracking-[0.08em] ${
+                      selected ? 'text-rust' : 'invisible'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    Viewing
+                  </span>
+                </span>
+              </button>
+            )
+          })}
         </div>
       </Container>
     </section>

@@ -94,10 +94,7 @@ export function Mechanism() {
             className="theme-dark-image w-full"
           />
           <figcaption className="mt-2.5 flex flex-col gap-1 border-t border-line pt-2.5 font-mono text-[9.5px] tracking-[0.06em] text-faint sm:flex-row sm:items-center sm:justify-between sm:gap-5">
-            <span>
-              <b className="font-medium tracking-[0.1em] text-muted">Fig. 02</b>{' '}
-              — Capture → route → pack → mix → output.
-            </span>
+            <span>Capture → route → pack → mix → output.</span>
             <span>One key event, five quiet steps.</span>
           </figcaption>
         </figure>

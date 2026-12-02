@@ -6,11 +6,13 @@ export function Keyboard({
   onPress,
   onRelease,
   onArm,
+  onPreload,
 }: {
   pressed: ReadonlySet<string>
-  onPress: (code: string, arm?: boolean) => void
+  onPress: (code: string, arm?: boolean, startedAt?: number) => void
   onRelease: (code: string) => void
   onArm: () => void
+  onPreload: () => void
 }) {
   return (
     <div
@@ -19,6 +21,7 @@ export function Keyboard({
       tabIndex={0}
       aria-label="Interactive 65 percent keyboard demo. Focus or click the board, then type anywhere."
       onFocus={onArm}
+      onPointerEnter={onPreload}
     >
       {KEY_ROWS.map((row, rowIndex) => (
         <div className="mk-row" key={rowIndex}>
@@ -33,12 +36,16 @@ export function Keyboard({
                 pressed.has(key.code) ? 'is-pressed' : ''
               }`}
               style={{ '--span': Math.round(key.width * 4) } as CSSProperties}
-              onPointerDown={() => onPress(key.code, true)}
+              onPointerDown={(event) =>
+                onPress(key.code, true, event.timeStamp)
+              }
               onPointerUp={() => onRelease(key.code)}
               onPointerLeave={() => onRelease(key.code)}
               onPointerCancel={() => onRelease(key.code)}
               onClick={(event) => {
-                if (event.detail === 0) onPress(key.code, true)
+                if (event.detail === 0) {
+                  onPress(key.code, true, event.timeStamp)
+                }
               }}
             >
               <span className="mk-cap">

@@ -13,7 +13,49 @@ const STORAGE_KEY = 'mechkeys-website-pack'
 const MASTER_VOLUME = 0.55
 const PRESS_VISUAL_MS = 220
 const TYPING_PULSE_MS = 280
-const FIRST_LOAD_IDLE_MS = 1200
+const IDLE_PRELOAD_TIMEOUT_MS = 800
+const DECODE_CONCURRENCY = 6
+const MAX_VOICES = 48
+const MAX_CACHED_PACKS = 4
+
+// Home-row keys first so a key press is very likely to have a decoded sample
+// even if the full pack is still arriving.
+const PRIORITY_CODES = [
+  'KeyJ',
+  'KeyF',
+  'KeyD',
+  'KeyK',
+  'KeyS',
+  'KeyA',
+  'KeyL',
+  'Space',
+  'Enter',
+  'Backspace',
+  'KeyG',
+  'KeyH',
+  'KeyE',
+  'KeyR',
+  'KeyT',
+  'KeyY',
+  'KeyU',
+  'KeyI',
+  'KeyO',
+  'KeyP',
+  'KeyW',
+  'KeyQ',
+  'KeyZ',
+  'KeyX',
+  'KeyC',
+  'KeyV',
+  'KeyB',
+  'KeyN',
+  'KeyM',
+]
+const PRIORITY_CODE_SET = new Set(PRIORITY_CODES)
+const LOAD_ORDER = [
+  ...PRIORITY_CODES,
+  ...ALL_KEY_CODES.filter((code) => !PRIORITY_CODE_SET.has(code)),
+]
 
 type IdleWindow = Window & {
   requestIdleCallback?: (
@@ -21,6 +63,20 @@ type IdleWindow = Window & {
     options?: { timeout: number },
   ) => number
   cancelIdleCallback?: (handle: number) => void
+}
+
+type WebkitAudioWindow = Window & {
+  webkitAudioContext?: typeof AudioContext
+}
+
+type ConnectionNavigator = Navigator & {
+  connection?: { saveData?: boolean }
+}
+
+export interface LatencyStats {
+  p50: number
+  p95: number
+  samples: number
 }
 
 function readStoredPack(): string | null {
@@ -40,14 +96,25 @@ function storePack(id: string) {
   }
 }
 
-function unload(audio: HTMLAudioElement) {
-  try {
-    audio.pause()
-    audio.removeAttribute('src')
-    audio.load()
-  } catch {
-    /* Ignore media teardown errors. */
-  }
+function getAudioContextCtor(): typeof AudioContext | null {
+  if (typeof window === 'undefined') return null
+  return (
+    window.AudioContext ??
+    (window as WebkitAudioWindow).webkitAudioContext ??
+    null
+  )
+}
+
+function eventAge(startedAt?: number): number {
+  if (typeof startedAt !== 'number' || !Number.isFinite(startedAt)) return 0
+
+  const now = performance.now()
+  const age = now - startedAt
+  if (age >= 0 && age < 1000) return age
+
+  // Older Safari stamped events on the epoch clock instead of the time origin.
+  const epochAge = now + performance.timeOrigin - startedAt
+  return epochAge >= 0 && epochAge < 1000 ? epochAge : 0
 }
 
 export interface SoundDemo {
@@ -60,9 +127,12 @@ export interface SoundDemo {
   armed: boolean
   arm: () => void
   pressed: ReadonlySet<string>
-  pressKey: (code: string, arm?: boolean) => void
+  pressKey: (code: string, arm?: boolean, startedAt?: number) => void
   releaseKey: (code: string) => void
   isTyping: boolean
+  preload: () => void
+  preloadPack: (id: string) => void
+  latency: LatencyStats | null
 }
 
 export function useSoundDemo(): SoundDemo {
@@ -74,15 +144,32 @@ export function useSoundDemo(): SoundDemo {
   const [armed, setArmed] = useState(false)
   const [pressed, setPressed] = useState<Set<string>>(() => new Set())
   const [isTyping, setIsTyping] = useState(false)
+  const [latency, setLatency] = useState<LatencyStats | null>(null)
 
-  const playersRef = useRef<Map<string, HTMLAudioElement>>(new Map())
-  const warmRef = useRef<(() => void) | null>(null)
+  const contextRef = useRef<AudioContext | null>(null)
+  const masterRef = useRef<GainNode | null>(null)
+  const voicesRef = useRef<Set<AudioBufferSourceNode>>(new Set())
+  const buffersByPackRef = useRef<Map<string, Map<string, AudioBuffer>>>(new Map())
+  const inflightRef = useRef<
+    Map<string, Promise<Map<string, AudioBuffer> | null>>
+  >(new Map())
+  const activeBuffersRef = useRef<Map<string, AudioBuffer> | null>(null)
+  const activeBufferPackRef = useRef<string | null>(null)
+  const activePackIdRef = useRef(activePackId)
+  const saveDataRef = useRef(
+    typeof navigator !== 'undefined' &&
+      Boolean((navigator as ConnectionNavigator).connection?.saveData),
+  )
   const mutedRef = useRef(muted)
   const armedRef = useRef(false)
   const previewOnLoadRef = useRef(false)
-  const initialLoadRef = useRef(true)
+  const previewTimerRef = useRef<number | undefined>(undefined)
+  const prefetchTimerRef = useRef<number | undefined>(undefined)
+  const pendingPrefetchRef = useRef<string | null>(null)
   const typingTimerRef = useRef<number | undefined>(undefined)
   const pressTimersRef = useRef<Map<string, number>>(new Map())
+  const latencySamplesRef = useRef<number[]>([])
+  const latencyUpdateRef = useRef(0)
 
   const activePack = useMemo(() => getPack(activePackId), [activePackId])
 
@@ -92,36 +179,286 @@ export function useSoundDemo(): SoundDemo {
 
   useEffect(() => {
     const stored = readStoredPack()
-    if (stored) setActivePackId(stored)
+    if (stored) {
+      activePackIdRef.current = stored
+      setActivePackId(stored)
+    }
     setReady(true)
   }, [])
 
-  const playCode = useCallback((code: string) => {
-    if (mutedRef.current) return
-    const audio = playersRef.current.get(code)
-    if (!audio) return
+  useEffect(() => {
+    activePackIdRef.current = activePackId
+  }, [activePackId])
+
+  const ensureContext = useCallback((): AudioContext | null => {
+    const current = contextRef.current
+    if (current && current.state !== 'closed') return current
+
+    const Ctor = getAudioContextCtor()
+    if (!Ctor) return null
 
     try {
-      audio.pause()
-    } catch {
-      /* Not yet loaded. */
-    }
+      const context = new Ctor({ latencyHint: 'interactive' })
+      const master = context.createGain()
+      master.gain.value = mutedRef.current ? 0 : MASTER_VOLUME
 
-    try {
-      audio.currentTime = 0
-    } catch {
-      /* Not seekable yet. */
-    }
+      const compressor = context.createDynamicsCompressor()
+      compressor.threshold.value = -18
+      compressor.knee.value = 20
+      compressor.ratio.value = 6
+      compressor.attack.value = 0.003
+      compressor.release.value = 0.2
 
-    try {
-      audio.volume = MASTER_VOLUME * (0.9 + Math.random() * 0.18)
-      audio.playbackRate = 1 + (Math.random() - 0.5) * 0.04
-      const promise = audio.play()
-      if (promise) void promise.catch(() => undefined)
+      master.connect(compressor)
+      compressor.connect(context.destination)
+
+      contextRef.current = context
+      masterRef.current = master
+      return context
     } catch {
-      /* Autoplay policy or decode failure. */
+      return null
     }
   }, [])
+
+  const unlockAudio = useCallback((): AudioContext | null => {
+    const context = ensureContext()
+    if (context && context.state !== 'running' && context.state !== 'closed') {
+      void context.resume().catch(() => undefined)
+    }
+    return context
+  }, [ensureContext])
+
+  const loadPack = useCallback(
+    (id: string): Promise<Map<string, AudioBuffer> | null> => {
+      const cached = buffersByPackRef.current.get(id)
+      if (cached) {
+        // Keep recently used packs at the end of the insertion order.
+        buffersByPackRef.current.delete(id)
+        buffersByPackRef.current.set(id, cached)
+        if (activePackIdRef.current === id) {
+          activeBuffersRef.current = cached
+          activeBufferPackRef.current = id
+        }
+        return Promise.resolve(cached)
+      }
+
+      const pending = inflightRef.current.get(id)
+      if (pending) return pending
+
+      const context = ensureContext()
+      if (!context) return Promise.resolve(null)
+
+      const promise = (async () => {
+        const buffers = new Map<string, AudioBuffer>()
+        let cursor = 0
+
+        const worker = async () => {
+          while (cursor < LOAD_ORDER.length) {
+            const code = LOAD_ORDER[cursor]
+            cursor += 1
+
+            try {
+              const response = await fetch(asset(`audio/${id}/${code}.mp3`))
+              if (!response.ok) continue
+              const data = await response.arrayBuffer()
+              const buffer = await context.decodeAudioData(data)
+              buffers.set(code, buffer)
+
+              // For the very first pack, make each decoded key playable as it
+              // lands. Later pack changes keep the previous pack until the new
+              // one is complete, so a half-loaded pack never replaces a full one.
+              if (
+                activePackIdRef.current === id &&
+                (activeBuffersRef.current === null ||
+                  activeBufferPackRef.current === id)
+              ) {
+                activeBuffersRef.current = buffers
+                activeBufferPackRef.current = id
+              }
+            } catch {
+              /* One missing sample should not take down the whole pack. */
+            }
+          }
+        }
+
+        await Promise.all(
+          Array.from(
+            { length: Math.min(DECODE_CONCURRENCY, LOAD_ORDER.length) },
+            worker,
+          ),
+        )
+
+        if (buffers.size === 0) return null
+
+        buffersByPackRef.current.set(id, buffers)
+        if (activePackIdRef.current === id) {
+          activeBuffersRef.current = buffers
+          activeBufferPackRef.current = id
+        }
+
+        const cache = buffersByPackRef.current
+        if (cache.size > MAX_CACHED_PACKS) {
+          for (const key of cache.keys()) {
+            if (
+              key !== id &&
+              key !== activePackIdRef.current &&
+              key !== activeBufferPackRef.current
+            ) {
+              cache.delete(key)
+              break
+            }
+          }
+        }
+
+        return buffers
+      })().catch(() => null)
+
+      inflightRef.current.set(id, promise)
+      void promise.finally(() => {
+        if (inflightRef.current.get(id) === promise) {
+          inflightRef.current.delete(id)
+        }
+      })
+      return promise
+    },
+    [ensureContext],
+  )
+
+  const cancelPrefetch = useCallback(() => {
+    if (prefetchTimerRef.current) {
+      window.clearTimeout(prefetchTimerRef.current)
+      prefetchTimerRef.current = undefined
+    }
+    pendingPrefetchRef.current = null
+  }, [])
+
+  const preloadPack = useCallback(
+    (id: string) => {
+      if (saveDataRef.current) return
+      if (!packs.some((pack) => pack.id === id)) return
+
+      // Tabbing or sweeping across rows should preload the pack under the
+      // pointer, not every pack it passes over.
+      pendingPrefetchRef.current = id
+      if (prefetchTimerRef.current) {
+        window.clearTimeout(prefetchTimerRef.current)
+      }
+      prefetchTimerRef.current = window.setTimeout(() => {
+        prefetchTimerRef.current = undefined
+        const target = pendingPrefetchRef.current
+        pendingPrefetchRef.current = null
+        if (target && !saveDataRef.current) {
+          void loadPack(target)
+        }
+      }, 120)
+    },
+    [loadPack],
+  )
+
+  const preload = useCallback(() => {
+    if (saveDataRef.current) return
+    cancelPrefetch()
+    void loadPack(activePackIdRef.current)
+  }, [cancelPrefetch, loadPack])
+
+  const recordLatency = useCallback((milliseconds: number) => {
+    const samples = latencySamplesRef.current
+    samples.push(Math.max(0, Math.min(500, milliseconds)))
+    if (samples.length > 64) samples.shift()
+
+    const now = performance.now()
+    if (samples.length > 3 && now - latencyUpdateRef.current < 250) return
+    latencyUpdateRef.current = now
+
+    const sorted = [...samples].sort((a, b) => a - b)
+    const percentile = (value: number) => {
+      const index = Math.min(
+        sorted.length - 1,
+        Math.max(0, Math.round((sorted.length - 1) * value)),
+      )
+      return sorted[index]
+    }
+
+    setLatency({
+      p50: Math.round(percentile(0.5)),
+      p95: Math.round(percentile(0.95)),
+      samples: samples.length,
+    })
+  }, [])
+
+  const playCode = useCallback(
+    (code: string, startedAt?: number) => {
+      if (mutedRef.current) return
+
+      // Any press can be the gesture that unlocks audio, even if this key's
+      // sample has not decoded yet.
+      const context = unlockAudio()
+      if (!context || context.state === 'closed') return
+
+      const buffer = activeBuffersRef.current?.get(code)
+      if (!buffer) {
+        void loadPack(activePackIdRef.current)
+        return
+      }
+
+      const master = masterRef.current
+      if (!master) return
+
+      const begin = () => {
+        if (mutedRef.current || context.state === 'closed') return
+
+        try {
+          const source = context.createBufferSource()
+          source.buffer = buffer
+          source.playbackRate.value = 1 + (Math.random() - 0.5) * 0.04
+
+          const voiceGain = context.createGain()
+          voiceGain.gain.value = 0.9 + Math.random() * 0.18
+          source.connect(voiceGain)
+          voiceGain.connect(master)
+
+          source.onended = () => {
+            voicesRef.current.delete(source)
+            try {
+              source.disconnect()
+              voiceGain.disconnect()
+            } catch {
+              /* Already disconnected. */
+            }
+          }
+
+          voicesRef.current.add(source)
+          if (voicesRef.current.size > MAX_VOICES) {
+            const oldest = voicesRef.current.values().next().value
+            if (oldest) {
+              voicesRef.current.delete(oldest)
+              try {
+                oldest.stop()
+              } catch {
+                /* Already stopped. */
+              }
+            }
+          }
+
+          source.start()
+
+          const outputDelay =
+            ((context.baseLatency || 0) + (context.outputLatency || 0)) * 1000
+          recordLatency(eventAge(startedAt) + outputDelay)
+        } catch {
+          /* The input should never break because audio node creation failed. */
+        }
+      }
+
+      if (context.state === 'running') {
+        begin()
+      } else {
+        // The first press of a session is also the gesture that unlocks audio.
+        void context.resume().then(begin, begin).catch(() => undefined)
+      }
+    },
+    [loadPack, recordLatency, unlockAudio],
+  )
 
   const releaseKey = useCallback((code: string) => {
     const timer = pressTimersRef.current.get(code)
@@ -136,14 +473,12 @@ export function useSoundDemo(): SoundDemo {
   }, [])
 
   const pressKey = useCallback(
-    (code: string, armBoard = false) => {
+    (code: string, armBoard = false, startedAt?: number) => {
       if (!KEY_CODE_SET.has(code)) return
       if (armBoard) {
         armedRef.current = true
         setArmed(true)
       }
-
-      if (playersRef.current.size === 0) warmRef.current?.()
 
       setPressed((current) => {
         if (current.has(code)) return current
@@ -159,7 +494,7 @@ export function useSoundDemo(): SoundDemo {
         window.setTimeout(() => releaseKey(code), PRESS_VISUAL_MS),
       )
 
-      playCode(code)
+      playCode(code, startedAt)
 
       setIsTyping(true)
       if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current)
@@ -171,15 +506,18 @@ export function useSoundDemo(): SoundDemo {
     [playCode, releaseKey],
   )
 
-  const audition = useCallback(() => {
-    pressKey('KeyJ')
-  }, [pressKey])
-
   const arm = useCallback(() => {
-    if (armedRef.current) return
-    armedRef.current = true
-    setArmed(true)
-  }, [])
+    if (!armedRef.current) {
+      armedRef.current = true
+      setArmed(true)
+    }
+
+    cancelPrefetch()
+    unlockAudio()
+    if (!saveDataRef.current) {
+      void loadPack(activePackIdRef.current)
+    }
+  }, [cancelPrefetch, loadPack, unlockAudio])
 
   const disarm = useCallback(() => {
     if (!armedRef.current) return
@@ -187,99 +525,123 @@ export function useSoundDemo(): SoundDemo {
     setArmed(false)
   }, [])
 
+  const queuePreview = useCallback(
+    (id: string) => {
+      previewOnLoadRef.current = true
+      void loadPack(id).then((buffers) => {
+        if (activePackIdRef.current !== id) return
+        if (!buffers) {
+          previewOnLoadRef.current = false
+          return
+        }
+        activeBuffersRef.current = buffers
+        activeBufferPackRef.current = id
+        if (!previewOnLoadRef.current) return
+        previewOnLoadRef.current = false
+
+        if (previewTimerRef.current) {
+          window.clearTimeout(previewTimerRef.current)
+        }
+        previewTimerRef.current = window.setTimeout(() => {
+          previewTimerRef.current = undefined
+          if (activePackIdRef.current === id) pressKey('KeyJ')
+        }, 30)
+      })
+    },
+    [loadPack, pressKey],
+  )
+
+  const audition = useCallback(() => {
+    cancelPrefetch()
+    unlockAudio()
+    if (activePackIdRef.current !== activeBufferPackRef.current) {
+      queuePreview(activePackIdRef.current)
+      return
+    }
+    if (previewTimerRef.current) {
+      window.clearTimeout(previewTimerRef.current)
+      previewTimerRef.current = undefined
+    }
+    previewOnLoadRef.current = false
+    pressKey('KeyJ')
+  }, [cancelPrefetch, pressKey, queuePreview, unlockAudio])
+
   const selectPack = useCallback(
     (id: string) => {
       if (!packs.some((pack) => pack.id === id)) return
-      if (id === activePackId) {
-        audition()
+      cancelPrefetch()
+      unlockAudio()
+
+      if (id === activePackIdRef.current) {
+        if (activeBuffersRef.current && activeBufferPackRef.current === id) {
+          audition()
+        } else {
+          queuePreview(id)
+        }
         return
       }
+
       storePack(id)
-      previewOnLoadRef.current = true
+      activePackIdRef.current = id
       setActivePackId(id)
+      queuePreview(id)
     },
-    [activePackId, audition],
+    [audition, cancelPrefetch, queuePreview, unlockAudio],
   )
 
   const toggleMute = useCallback(() => {
     const next = !mutedRef.current
     mutedRef.current = next
     setMuted(next)
+
+    const context = contextRef.current
+    const master = masterRef.current
+    if (context && master && context.state !== 'closed') {
+      master.gain.setTargetAtTime(
+        next ? 0 : MASTER_VOLUME,
+        context.currentTime,
+        0.008,
+      )
+    }
+
     if (!next) {
-      window.setTimeout(() => pressKey('KeyJ'), 40)
+      // Unmuting is an explicit request for audio: unlock in the click and
+      // load the active pack even on Save-Data connections.
+      unlockAudio()
+      void loadPack(activePackIdRef.current)
+      if (previewTimerRef.current) {
+        window.clearTimeout(previewTimerRef.current)
+      }
+      previewTimerRef.current = window.setTimeout(() => {
+        previewTimerRef.current = undefined
+        pressKey('KeyJ')
+      }, 40)
     }
-  }, [pressKey])
+  }, [loadPack, pressKey, unlockAudio])
 
-  // Build the active pack's players once, and cache their preload in the
-  // browser. The first build waits for idle so it never competes with the
-  // page's fonts, styles, and hydration; later pack changes build at once.
+  // Start decoding after the page settles, or as soon as the demo is hovered/
+  // focused. Save-Data connections wait for an explicit press or pack selection.
   useEffect(() => {
-    if (!ready) return
+    if (!ready || saveDataRef.current) return
 
-    let cancelled = false
-    let built = false
-    let previewTimer: number | undefined
-    let cancelIdle: (() => void) | undefined
-    let map: Map<string, HTMLAudioElement> | undefined
-
-    const build = () => {
-      if (cancelled || built) return
-      built = true
-
-      const next = new Map<string, HTMLAudioElement>()
-      for (const code of ALL_KEY_CODES) {
-        const audio = new Audio(asset(`audio/${activePackId}/${code}.mp3`))
-        audio.preload = 'auto'
-        audio.volume = MASTER_VOLUME
-        audio.load()
-        next.set(code, audio)
-      }
-      playersRef.current = next
-      map = next
-
-      if (previewOnLoadRef.current) {
-        previewOnLoadRef.current = false
-        previewTimer = window.setTimeout(() => pressKey('KeyJ'), 80)
-      }
+    let cancel: (() => void) | undefined
+    const run = () => {
+      void loadPack(activePackIdRef.current)
     }
 
-    warmRef.current = build
-
-    const connection = (
-      navigator as Navigator & { connection?: { saveData?: boolean } }
-    ).connection
-    if (connection?.saveData) {
-      previewOnLoadRef.current = false
-      return () => {
-        warmRef.current = null
-        map?.forEach(unload)
-      }
-    }
-
-    if (initialLoadRef.current) {
-      initialLoadRef.current = false
-      const idleWindow = window as IdleWindow
-      if (idleWindow.requestIdleCallback) {
-        const handle = idleWindow.requestIdleCallback(build, {
-          timeout: FIRST_LOAD_IDLE_MS,
-        })
-        cancelIdle = () => idleWindow.cancelIdleCallback?.(handle)
-      } else {
-        const handle = window.setTimeout(build, 600)
-        cancelIdle = () => window.clearTimeout(handle)
-      }
+    const idleWindow = window as IdleWindow
+    if (idleWindow.requestIdleCallback) {
+      const handle = idleWindow.requestIdleCallback(run, {
+        timeout: IDLE_PRELOAD_TIMEOUT_MS,
+      })
+      cancel = () => idleWindow.cancelIdleCallback?.(handle)
     } else {
-      build()
+      const handle = window.setTimeout(run, 250)
+      cancel = () => window.clearTimeout(handle)
     }
 
-    return () => {
-      cancelled = true
-      warmRef.current = null
-      cancelIdle?.()
-      if (previewTimer) window.clearTimeout(previewTimer)
-      map?.forEach(unload)
-    }
-  }, [activePackId, pressKey, ready])
+    return () => cancel?.()
+  }, [ready, loadPack])
 
   // Global typing: letters anywhere; navigation keys only after the board is
   // armed by pointer, focus, or the focusable board itself.
@@ -291,7 +653,9 @@ export function useSoundDemo(): SoundDemo {
       const target = event.target
       if (
         target instanceof Element &&
-        target.closest('input, textarea, select, [contenteditable="true"]')
+        target.closest(
+          'input, textarea, select, [contenteditable]:not([contenteditable="false"])',
+        )
       ) {
         return
       }
@@ -325,7 +689,7 @@ export function useSoundDemo(): SoundDemo {
         event.preventDefault()
       }
 
-      pressKey(code)
+      pressKey(code, false, event.timeStamp)
     }
 
     function onKeyUp(event: KeyboardEvent) {
@@ -346,19 +710,30 @@ export function useSoundDemo(): SoundDemo {
       pressTimersRef.current.forEach((timer) => window.clearTimeout(timer))
       pressTimersRef.current.clear()
       if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current)
+      if (previewTimerRef.current) {
+        window.clearTimeout(previewTimerRef.current)
+        previewTimerRef.current = undefined
+      }
+      previewOnLoadRef.current = false
       setPressed(new Set())
       setIsTyping(false)
+    }
+
+    function onVisibilityChange() {
+      if (document.visibilityState === 'hidden') clearPressed()
     }
 
     document.addEventListener('keydown', onKeyDown)
     document.addEventListener('keyup', onKeyUp)
     document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('visibilitychange', onVisibilityChange)
     window.addEventListener('blur', clearPressed)
 
     return () => {
       document.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('keyup', onKeyUp)
       document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       window.removeEventListener('blur', clearPressed)
     }
   }, [arm, disarm, pressKey, releaseKey])
@@ -366,8 +741,27 @@ export function useSoundDemo(): SoundDemo {
   useEffect(() => {
     return () => {
       if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current)
+      if (previewTimerRef.current) window.clearTimeout(previewTimerRef.current)
+      if (prefetchTimerRef.current) window.clearTimeout(prefetchTimerRef.current)
+      pendingPrefetchRef.current = null
       pressTimersRef.current.forEach((timer) => window.clearTimeout(timer))
       pressTimersRef.current.clear()
+
+      voicesRef.current.forEach((source) => {
+        try {
+          source.stop()
+        } catch {
+          /* Already stopped. */
+        }
+      })
+      voicesRef.current.clear()
+
+      const context = contextRef.current
+      contextRef.current = null
+      masterRef.current = null
+      if (context && context.state !== 'closed') {
+        void context.close().catch(() => undefined)
+      }
     }
   }, [])
 
@@ -384,5 +778,8 @@ export function useSoundDemo(): SoundDemo {
     pressKey,
     releaseKey,
     isTyping,
+    preload,
+    preloadPack,
+    latency,
   }
 }
