@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { SoundDemo as SoundDemoState } from '../audio/useSoundDemo'
 import { AudioMeter } from './AudioMeter'
 import { Keyboard } from './Keyboard'
@@ -27,6 +28,33 @@ export function BoardToolbar({
 
 export function Board({ demo }: { demo: SoundDemoState }) {
   const pack = demo.activePack
+  const boardRef = useRef<HTMLDivElement | null>(null)
+  const preload = demo.preload
+
+  // The idle warm-up only decodes the starter keys. Upgrade to the full pack
+  // once the board is within 400px of the viewport. This lives on the board so
+  // both the homepage and pack pages get the same behaviour.
+  useEffect(() => {
+    const node = boardRef.current
+    if (!node) return
+
+    if (typeof IntersectionObserver === 'undefined') {
+      preload()
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          preload()
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '400px 0px' },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [preload])
 
   return (
     <>
@@ -40,7 +68,7 @@ export function Board({ demo }: { demo: SoundDemoState }) {
         </span>
       </div>
 
-      <div className="keyboard-mat mt-3">
+      <div ref={boardRef} className="keyboard-mat mt-3">
         <div className="keyboard-case">
           <div className="flex items-center justify-between gap-3 px-1 pb-2.5 pt-0.5 font-mono text-[9.5px] uppercase tracking-[0.13em] text-case-label-muted">
             <span>

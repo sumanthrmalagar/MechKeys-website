@@ -186,6 +186,29 @@ for (const page of pages) {
   )
 }
 
+// These pages are complete static HTML. Their client entries were removed so a
+// content page never pays for React hydration; keep it that way.
+const staticContentPages = [
+  'installation-guide.html',
+  'privacy.html',
+  'releases.html',
+  'security.html',
+  'license.html',
+  'licenses/audio.html',
+  'licenses/software.html',
+  'docs/pack-schema.html',
+]
+
+for (const file of staticContentPages) {
+  const html = await readFile(path.join(distDir, file), 'utf8')
+  if (/<script[^>]+type="module"/.test(html)) {
+    throw new Error(
+      `Static page ${file} unexpectedly ships client JavaScript. ` +
+        'Leave it out of the hydrated entry list, or update this guard.',
+    )
+  }
+}
+
 const templatePath = path.join(distDir, 'packs/pack.html')
 const template = await readFile(templatePath, 'utf8')
 if (!template.includes(marker)) {

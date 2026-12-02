@@ -47,6 +47,42 @@ function packPageFallback(): Plugin {
   }
 }
 
+// Production prerenders these pages and ships no client JavaScript for them.
+// Vite's dev server does not run the prerender pass, so it loads a dev-only
+// entry that renders the same components in the browser.
+const contentPages = new Set([
+  '/installation-guide.html',
+  '/privacy.html',
+  '/releases.html',
+  '/security.html',
+  '/license.html',
+  '/licenses/audio.html',
+  '/licenses/software.html',
+  '/docs/pack-schema.html',
+])
+
+function contentPageDevHydration(): Plugin {
+  return {
+    name: 'mechkeys-content-dev-hydration',
+    apply: 'serve',
+    transformIndexHtml(html, ctx) {
+      const pathname = ctx.path.split('?')[0]
+      if (!contentPages.has(pathname)) return html
+
+      return {
+        html,
+        tags: [
+          {
+            tag: 'script',
+            attrs: { type: 'module', src: '/src/dev-content.tsx' },
+            injectTo: 'body',
+          },
+        ],
+      }
+    },
+  }
+}
+
 // Relative base keeps the static build portable across root domains,
 // GitHub Pages project paths, and local previews.
 export default defineConfig(({ isSsrBuild }) => ({
@@ -70,5 +106,10 @@ export default defineConfig(({ isSsrBuild }) => ({
           },
         },
       },
-  plugins: [react(), tailwindcss(), packPageFallback()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    packPageFallback(),
+    contentPageDevHydration(),
+  ],
 }))

@@ -32,7 +32,7 @@ npm run preview     # serve the built site
 npm run brand       # regenerate the share image, icons, and manifest
 ```
 
-`npm run build` renders every page to static HTML with `react-dom/server`, injects the markup into the HTML shells, then hydrates it in the browser. The pack detail pages are generated from the shared `packs/pack.html` template so their titles, descriptions, and JSON-LD stay in sync with `src/data/packs.ts`. The prerender pass also gives no-JS visitors and link crawlers the real content.
+`npm run build` renders every page to static HTML with `react-dom/server`, injects the markup into the HTML shells, and hydrates only the pages that need client state. The landing page, pack library, and pack detail pages hydrate React; the guide, privacy, releases, security, license, audio notices, software notices, and pack-schema pages are complete static HTML with no client JavaScript. The pack detail pages are generated from the shared `packs/pack.html` template so their titles, descriptions, and JSON-LD stay in sync with `src/data/packs.ts`. The prerender pass also gives no-JS visitors and link crawlers the real content.
 
 During `npm run dev`, pack pages are served from the same template: `/packs/pack.html?pack=cherry-mx-blue` previews one pack, while `/packs/cherry-mx-blue.html` is answered by the dev fallback plugin in `vite.config.ts`.
 
@@ -52,8 +52,8 @@ During `npm run dev`, pack pages are served from the same template: `/packs/pack
 
 ## Themes
 
-- The site always opens in **light mode**. `data-theme="light"` is set on `<html>`, so the first paint is light for every visitor regardless of OS preference or earlier visits.
-- The toggle lives in the desktop nav (moon/sun icon) and in the mobile menu's **Theme** row. It switches to dark for the current visit only.
+- The site always opens in **light mode**. `data-theme="light"` is set on `<html>`, so the first paint is light for every visitor regardless of OS preference or earlier visits. The toggle is part of the hydrated landing page; the content and pack pages stay in the light listening room.
+- On the landing page, the toggle lives in the desktop nav (moon/sun icon) and in the mobile menu's **Theme** row. It switches to dark for the current visit only.
 - Theme choices are not persisted; reloading always returns to light. The site does not auto-follow the OS preference.
 - All colors are theme tokens in `src/index.css`. `useTheme` also updates `color-scheme` and the browser `theme-color`.
 - The dark theme keeps the cream keycaps, darkens the desk mat, case and privacy block, brightens the rust accent, and swaps the signal-path diagram for a dark variant. The app screenshots remain Paper screenshots and the site says so.
@@ -85,18 +85,12 @@ docs/
   pack-schema.html          # pack schema page shell
 src/
   App.tsx                   # landing-page composition
-  main.tsx                  # landing-page fonts, CSS, hydration
-  installation-guide.tsx    # guide fonts, CSS, hydration
+  main.tsx                  # landing-page hydration
   packs.tsx                 # pack library hydration
   pack-page.tsx             # pack detail hydration; reads the pack id from the URL
-  privacy.tsx               # privacy page hydration
-  security.tsx              # security page hydration
-  releases.tsx              # release page hydration
-  license.tsx               # license page hydration
-  audio-licenses.tsx        # audio license page hydration
-  software-notices.tsx      # software notices page hydration
-  pack-schema.tsx           # pack schema page hydration
   entry-server.tsx          # SSR entry for every page
+  dev-content.tsx           # dev-only entry for the static content pages
+  styles.css                # shared CSS entry: fonts, tokens, Tailwind
   index.css                 # theme tokens, keyboard, catalog, motion
   data/
     packs.ts                # all 11 packs, licenses, provenance
@@ -138,7 +132,7 @@ scripts/
 ## Audio demo
 
 - The sound is the real pack library, normalized to one down-stroke sample per physical key and encoded to 96 kbps mono MP3. 11 packs × 62 keys = 682 files, 1.5 MB total.
-- Playback uses the Web Audio API: each pack is fetched once, decoded into per-key `AudioBuffer`s, and played through `AudioBufferSourceNode`s with a 48-voice cap. The active pack preloads after idle, when the demo scrolls near the viewport, or when the board or a pack row is hovered/focused. Home-row keys decode first.
+- Playback uses the Web Audio API: each pack is fetched once, decoded into per-key `AudioBuffer`s, and played through `AudioBufferSourceNode`s with a 48-voice cap. After idle, only a starter set of common keys warms up; the full pack loads when the demo scrolls near the viewport or when the board or a pack row is hovered/focused. Home-row keys decode first.
 - Pack pages call the same hook with a fixed pack id, so the homepage keeps its stored pack selection while each detail page stays locked to its own pack.
 - Decoded packs are cached (four at a time). Selecting a pack keeps the previous pack playable until the new one finishes decoding, then previews a `J` click. Save-Data connections skip speculative preloading; an explicit press or pack selection still loads that pack. The active pack is remembered in `localStorage`.
 - Letters and punctuation play while the visitor types anywhere. Space, Enter, Backspace and arrows are captured only after clicking or tabbing to the board, so normal page navigation is not hijacked. Clicking outside the board or pressing Escape releases it.

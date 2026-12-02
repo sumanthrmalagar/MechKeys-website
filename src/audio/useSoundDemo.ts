@@ -57,6 +57,32 @@ const LOAD_ORDER = [
   ...ALL_KEY_CODES.filter((code) => !PRIORITY_CODE_SET.has(code)),
 ]
 
+// The idle warm-up fetches only these keys. It covers the home row, common
+// letters, and the controls, so a visitor who types while the board is still
+// below the fold hears common keys without 62 requests competing with the fonts
+// and images. The full pack loads when the demo is near the viewport or
+// hovered/focused.
+const STARTER_CODES = [
+  'KeyJ',
+  'KeyF',
+  'KeyD',
+  'KeyK',
+  'KeyS',
+  'KeyA',
+  'KeyL',
+  'Space',
+  'Enter',
+  'Backspace',
+  'KeyG',
+  'KeyH',
+  'KeyE',
+  'KeyR',
+  'KeyT',
+  'KeyY',
+  'KeyU',
+  'KeyI',
+]
+
 type IdleWindow = Window & {
   requestIdleCallback?: (
     callback: () => void,
@@ -159,9 +185,13 @@ export function useSoundDemo(options: SoundDemoOptions = {}): SoundDemo {
   const masterRef = useRef<GainNode | null>(null)
   const voicesRef = useRef<Set<AudioBufferSourceNode>>(new Set())
   const buffersByPackRef = useRef<Map<string, Map<string, AudioBuffer>>>(new Map())
+  const partialBuffersRef = useRef<Map<string, Map<string, AudioBuffer>>>(
+    new Map(),
+  )
   const inflightRef = useRef<
     Map<string, Promise<Map<string, AudioBuffer> | null>>
   >(new Map())
+  const starterInflightRef = useRef<Map<string, Promise<void>>>(new Map())
   const activeBuffersRef = useRef<Map<string, AudioBuffer> | null>(null)
   const activeBufferPackRef = useRef<string | null>(null)
   const activePackIdRef = useRef(activePackId)
@@ -244,6 +274,56 @@ export function useSoundDemo(options: SoundDemoOptions = {}): SoundDemo {
     return context
   }, [ensureContext])
 
+  const decodeInto = useCallback(
+    async (
+      context: AudioContext,
+      id: string,
+      buffers: Map<string, AudioBuffer>,
+      codes: readonly string[],
+    ) => {
+      let cursor = 0
+
+      const worker = async () => {
+        while (cursor < codes.length) {
+          const code = codes[cursor]
+          cursor += 1
+          if (buffers.has(code)) continue
+
+          try {
+            const response = await fetch(asset(`audio/${id}/${code}.mp3`))
+            if (!response.ok) continue
+            const data = await response.arrayBuffer()
+            const buffer = await context.decodeAudioData(data)
+            buffers.set(code, buffer)
+
+            // Make each decoded key playable as it lands while this pack is
+            // active. Switching packs keeps the previous full pack until the
+            // new one is complete, so a half-loaded pack never replaces a full
+            // one.
+            if (
+              activePackIdRef.current === id &&
+              (activeBuffersRef.current === null ||
+                activeBufferPackRef.current === id)
+            ) {
+              activeBuffersRef.current = buffers
+              activeBufferPackRef.current = id
+            }
+          } catch {
+            /* One missing sample should not take down the whole pack. */
+          }
+        }
+      }
+
+      await Promise.all(
+        Array.from(
+          { length: Math.min(DECODE_CONCURRENCY, codes.length) },
+          worker,
+        ),
+      )
+    },
+    [],
+  )
+
   const loadPack = useCallback(
     (id: string): Promise<Map<string, AudioBuffer> | null> => {
       const cached = buffersByPackRef.current.get(id)
@@ -265,47 +345,15 @@ export function useSoundDemo(options: SoundDemoOptions = {}): SoundDemo {
       if (!context) return Promise.resolve(null)
 
       const promise = (async () => {
-        const buffers = new Map<string, AudioBuffer>()
-        let cursor = 0
+        // Reuse the idle starter buffers so those keys are not fetched twice.
+        const buffers =
+          partialBuffersRef.current.get(id) ?? new Map<string, AudioBuffer>()
 
-        const worker = async () => {
-          while (cursor < LOAD_ORDER.length) {
-            const code = LOAD_ORDER[cursor]
-            cursor += 1
-
-            try {
-              const response = await fetch(asset(`audio/${id}/${code}.mp3`))
-              if (!response.ok) continue
-              const data = await response.arrayBuffer()
-              const buffer = await context.decodeAudioData(data)
-              buffers.set(code, buffer)
-
-              // For the very first pack, make each decoded key playable as it
-              // lands. Later pack changes keep the previous pack until the new
-              // one is complete, so a half-loaded pack never replaces a full one.
-              if (
-                activePackIdRef.current === id &&
-                (activeBuffersRef.current === null ||
-                  activeBufferPackRef.current === id)
-              ) {
-                activeBuffersRef.current = buffers
-                activeBufferPackRef.current = id
-              }
-            } catch {
-              /* One missing sample should not take down the whole pack. */
-            }
-          }
-        }
-
-        await Promise.all(
-          Array.from(
-            { length: Math.min(DECODE_CONCURRENCY, LOAD_ORDER.length) },
-            worker,
-          ),
-        )
+        await decodeInto(context, id, buffers, LOAD_ORDER)
 
         if (buffers.size === 0) return null
 
+        partialBuffersRef.current.delete(id)
         buffersByPackRef.current.set(id, buffers)
         if (activePackIdRef.current === id) {
           activeBuffersRef.current = buffers
@@ -337,7 +385,33 @@ export function useSoundDemo(options: SoundDemoOptions = {}): SoundDemo {
       })
       return promise
     },
-    [ensureContext],
+    [decodeInto, ensureContext],
+  )
+
+  const loadStarter = useCallback(
+    (id: string) => {
+      if (buffersByPackRef.current.has(id) || inflightRef.current.has(id)) return
+      if (starterInflightRef.current.has(id)) return
+
+      const context = ensureContext()
+      if (!context) return
+
+      const promise = (async () => {
+        const buffers =
+          partialBuffersRef.current.get(id) ?? new Map<string, AudioBuffer>()
+        partialBuffersRef.current.set(id, buffers)
+        await decodeInto(context, id, buffers, STARTER_CODES)
+        if (buffers.size === 0) partialBuffersRef.current.delete(id)
+      })().catch(() => undefined)
+
+      starterInflightRef.current.set(id, promise)
+      void promise.finally(() => {
+        if (starterInflightRef.current.get(id) === promise) {
+          starterInflightRef.current.delete(id)
+        }
+      })
+    },
+    [decodeInto, ensureContext],
   )
 
   const cancelPrefetch = useCallback(() => {
@@ -636,14 +710,15 @@ export function useSoundDemo(options: SoundDemoOptions = {}): SoundDemo {
     }
   }, [loadPack, pressKey, unlockAudio])
 
-  // Start decoding after the page settles, or as soon as the demo is hovered/
-  // focused. Save-Data connections wait for an explicit press or pack selection.
+  // Warm the most useful keys after the page settles. The full pack still loads
+  // as soon as the demo is near the viewport or hovered/focused. Save-Data
+  // connections wait for an explicit press or pack selection.
   useEffect(() => {
     if (!ready || saveDataRef.current) return
 
     let cancel: (() => void) | undefined
     const run = () => {
-      void loadPack(activePackIdRef.current)
+      loadStarter(activePackIdRef.current)
     }
 
     const idleWindow = window as IdleWindow
@@ -658,7 +733,7 @@ export function useSoundDemo(options: SoundDemoOptions = {}): SoundDemo {
     }
 
     return () => cancel?.()
-  }, [ready, loadPack])
+  }, [ready, loadStarter])
 
   // Global typing: letters anywhere; navigation keys only after the board is
   // armed by pointer, focus, or the focusable board itself.
