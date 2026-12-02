@@ -18,9 +18,11 @@ function DossierRow({ label, children }: { label: string; children: ReactNode })
 
 export function Dossier({
   pack,
+  pageHref,
   onAudition,
 }: {
   pack: SoundPack
+  pageHref: string
   onAudition: () => void
 }) {
   return (
@@ -53,6 +55,12 @@ export function Dossier({
       </dl>
 
       <div className="mb-5 flex flex-col items-start gap-1.5">
+        <a
+          className="inline-flex items-center gap-1.5 border-b border-line py-1 font-mono text-[10px] tracking-[0.06em] text-ink hover:border-rust hover:text-rust"
+          href={pageHref}
+        >
+          Full pack page →
+        </a>
         <a
           className="inline-flex items-center gap-1.5 border-b border-line py-1 font-mono text-[10px] tracking-[0.06em] text-muted hover:border-rust hover:text-rust"
           href={pack.source}

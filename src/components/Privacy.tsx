@@ -47,14 +47,14 @@ export function Privacy() {
               GitHub in your browser. Pack imports are local ZIP conversions.
               Nothing is uploaded.
             </p>
-            <a
-              className="text-link text-link--light"
-              href="https://github.com/sumanthrmalagar/MechKeys/blob/main/SECURITY.md"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Read the security policy ↗
-            </a>
+            <div className="flex flex-wrap gap-x-6 gap-y-2">
+              <a className="text-link text-link--light" href="./security.html">
+                Read the security policy
+              </a>
+              <a className="text-link text-link--light" href="./privacy.html">
+                Full privacy page →
+              </a>
+            </div>
 
             <ul className="mt-6 border-t border-on-ink/15">
               {specs.map(([label, value]) => (

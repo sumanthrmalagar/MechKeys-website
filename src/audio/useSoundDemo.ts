@@ -135,10 +135,19 @@ export interface SoundDemo {
   latency: LatencyStats | null
 }
 
-export function useSoundDemo(): SoundDemo {
+export interface SoundDemoOptions {
+  // Pack pages lock the board to one pack and ignore the stored selection.
+  fixedPackId?: string
+}
+
+export function useSoundDemo(options: SoundDemoOptions = {}): SoundDemo {
+  const fixedPackId = options.fixedPackId
+
   // Default state on both server and first client render so the prerendered
   // markup hydrates cleanly. The stored pack is applied after mount.
-  const [activePackId, setActivePackId] = useState<string>(defaultPackId)
+  const [activePackId, setActivePackId] = useState<string>(
+    fixedPackId ?? defaultPackId,
+  )
   const [ready, setReady] = useState(false)
   const [muted, setMuted] = useState(false)
   const [armed, setArmed] = useState(false)
@@ -178,13 +187,20 @@ export function useSoundDemo(): SoundDemo {
   }, [muted])
 
   useEffect(() => {
+    if (fixedPackId) {
+      activePackIdRef.current = fixedPackId
+      setActivePackId(fixedPackId)
+      setReady(true)
+      return
+    }
+
     const stored = readStoredPack()
     if (stored) {
       activePackIdRef.current = stored
       setActivePackId(stored)
     }
     setReady(true)
-  }, [])
+  }, [fixedPackId])
 
   useEffect(() => {
     activePackIdRef.current = activePackId
@@ -568,6 +584,7 @@ export function useSoundDemo(): SoundDemo {
 
   const selectPack = useCallback(
     (id: string) => {
+      if (fixedPackId) return
       if (!packs.some((pack) => pack.id === id)) return
       cancelPrefetch()
       unlockAudio()
@@ -586,7 +603,7 @@ export function useSoundDemo(): SoundDemo {
       setActivePackId(id)
       queuePreview(id)
     },
-    [audition, cancelPrefetch, queuePreview, unlockAudio],
+    [audition, cancelPrefetch, fixedPackId, queuePreview, unlockAudio],
   )
 
   const toggleMute = useCallback(() => {

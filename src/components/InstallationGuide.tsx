@@ -1,12 +1,5 @@
 import type { ReactNode } from 'react'
-import {
-  checksumsUrl,
-  latestReleaseUrl,
-  manualUrl,
-  releaseVersion,
-  repoUrl,
-  signingStatusUrl,
-} from '../data/links'
+import { manualUrl, releaseVersion, repoUrl } from '../data/links'
 import { DownloadIcon } from './Icons'
 import { KeycapMark } from './KeycapMark'
 import { Container } from './Container'
@@ -66,6 +59,12 @@ function GuideFooter() {
           <a className="transition-colors hover:text-rust" href="./index.html">
             Home
           </a>
+          <a className="transition-colors hover:text-rust" href="./packs/">
+            Packs
+          </a>
+          <a className="transition-colors hover:text-rust" href="./privacy.html">
+            Privacy
+          </a>
           <a
             className="transition-colors hover:text-rust"
             href={repoUrl}
@@ -74,12 +73,7 @@ function GuideFooter() {
           >
             GitHub
           </a>
-          <a
-            className="transition-colors hover:text-rust"
-            href={latestReleaseUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a className="transition-colors hover:text-rust" href="./releases.html">
             Releases
           </a>
           <a
@@ -201,9 +195,7 @@ export function InstallationGuide() {
                 <div className="mt-7 flex flex-wrap items-center gap-3">
                   <a
                     className={buttonClass('ink', 'md')}
-                    href={latestReleaseUrl}
-                    target="_blank"
-                    rel="noreferrer"
+                    href="./releases.html"
                   >
                     <DownloadIcon className="size-4" />
                     Download latest
@@ -333,12 +325,7 @@ export function InstallationGuide() {
                 <GuideSection id="choose-build" title="Choose your build">
                   <p className="text-[14px] leading-[1.75] text-muted">
                     Open the{' '}
-                    <a
-                      className={linkClass}
-                      href={latestReleaseUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
+                    <a className={linkClass} href="./releases.html">
                       latest release
                     </a>{' '}
                     and choose the file for your system. The release page shows
@@ -418,12 +405,7 @@ export function InstallationGuide() {
                 <GuideSection id="verify" title="Verify the download">
                   <p className="text-[14px] leading-[1.75] text-muted">
                     Download{' '}
-                    <a
-                      className={linkClass}
-                      href={checksumsUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
+                    <a className={linkClass} href="./releases.html#verify">
                       SHA256SUMS-1.8.0.txt
                     </a>{' '}
                     from the same release. Compare the hash of the file you
@@ -447,12 +429,7 @@ export function InstallationGuide() {
                     The Windows build is self-signed. Verify the checksum first,
                     then choose More info, then Run anyway in SmartScreen. The
                     certificate is disclosed in the{' '}
-                    <a
-                      className={linkClass}
-                      href={signingStatusUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
+                    <a className={linkClass} href="./releases.html#verify">
                       signing status
                     </a>
                     .
@@ -468,12 +445,7 @@ export function InstallationGuide() {
                       <>
                         Download <code className={codeClass}>Setup.exe</code>{' '}
                         from the{' '}
-                        <a
-                          className={linkClass}
-                          href={latestReleaseUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
+                        <a className={linkClass} href="./releases.html">
                           latest release
                         </a>
                         .
@@ -603,12 +575,7 @@ export function InstallationGuide() {
                       </dt>
                       <dd className="mt-1 text-[13.5px] leading-[1.7] text-muted">
                         The build is self-signed. Verify the checksum, read the{' '}
-                        <a
-                          className={linkClass}
-                          href={signingStatusUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
+                        <a className={linkClass} href="./releases.html#verify">
                           signing status
                         </a>
                         , then choose More info and Run anyway.

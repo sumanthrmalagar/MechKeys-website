@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { latestReleaseUrl } from '../data/links'
 import type { Theme } from '../theme/useTheme'
 import {
   ArrowUpRightIcon,
@@ -16,9 +15,10 @@ import { buttonClass } from './buttons'
 const links = [
   { href: '#sound', label: 'Listen' },
   { href: '#mechanism', label: 'Mechanism' },
-  { href: '#packs', label: 'Packs' },
+  { href: './packs/', label: 'Packs' },
   { href: '#app', label: 'The app' },
-  { href: '#privacy', label: 'Privacy' },
+  { href: './privacy.html', label: 'Privacy' },
+  { href: './installation-guide.html', label: 'Installation Guide' },
 ]
 
 const github = 'https://github.com/sumanthrmalagar/MechKeys'
@@ -81,7 +81,10 @@ export function Nav({
           </span>
         </a>
 
-        <nav className="ml-auto hidden items-center gap-6 lg:flex" aria-label="Primary">
+        <nav
+          className="ml-auto hidden items-center gap-4 lg:flex xl:gap-6"
+          aria-label="Primary"
+        >
           {links.map((link) => (
             <a className="nav-link" href={link.href} key={link.href}>
               {link.label}
@@ -97,24 +100,14 @@ export function Nav({
             <ArrowUpRightIcon className="size-3" />
           </a>
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-          <a
-            className={buttonClass('ink', 'sm')}
-            href={latestReleaseUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a className={buttonClass('ink', 'sm')} href="./releases.html">
             <DownloadIcon className="size-3.5" />
             Download
           </a>
         </nav>
 
         <div className="ml-auto flex items-center gap-2 lg:hidden">
-          <a
-            className={buttonClass('ink', 'sm')}
-            href={latestReleaseUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a className={buttonClass('ink', 'sm')} href="./releases.html">
             <DownloadIcon className="size-3.5" />
             Download
           </a>
