@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
     <title>404 — MechKeys</title>
     <link rel="icon" href="data:," />
     <style>
@@ -20,6 +20,34 @@
         --sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
         --mono: Consolas, 'Courier New', monospace;
       }
+      html {
+        color-scheme: light;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme]) {
+          color-scheme: dark;
+          --paper: #17120e;
+          --card: #211a14;
+          --ink: #f2eadf;
+          --muted: #b9aa98;
+          --faint: #a29484;
+          --rust: #e08a62;
+          --line: rgba(242, 234, 223, 0.13);
+        }
+      }
+
+      html[data-theme='dark'] {
+        color-scheme: dark;
+        --paper: #17120e;
+        --card: #211a14;
+        --ink: #f2eadf;
+        --muted: #b9aa98;
+        --faint: #a29484;
+        --rust: #e08a62;
+        --line: rgba(242, 234, 223, 0.13);
+      }
+
       * {
         box-sizing: border-box;
       }
@@ -97,7 +125,14 @@
       a.primary:hover {
         background: var(--rust);
         border-color: var(--rust);
-        color: #fff7ea;
+        color: var(--paper);
+      }
+      .hint {
+        display: block;
+        width: 100%;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--faint);
       }
       footer {
         margin-top: 44px;
@@ -147,6 +182,12 @@
       <nav aria-label="Recovery">
         <a class="primary" id="home-link" href="/">Back to MechKeys</a>
         <a href="https://github.com/sumanthrmalagar/MechKeys">App source</a>
+        <noscript>
+          <span class="hint">
+            On a subpath host, the home link needs JavaScript to find the site
+            root. The App source link works without it.
+          </span>
+        </noscript>
       </nav>
       <footer>MIT © 2026 MechKeys</footer>
     </main>
